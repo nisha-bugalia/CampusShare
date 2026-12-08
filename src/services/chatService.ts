@@ -231,15 +231,17 @@ export async function fetchMessages(
 }
 
 /**
- * Inserts a new message into public.messages
+ * Inserts a new message (text, image, or both) into public.messages
  */
 export async function sendMessage(
   conversationId: string,
   senderId: string,
-  text: string
+  text: string,
+  imageUrl?: string | null
 ): Promise<{ data: import('../types/databaseMessage').DbMessage | null; error: Error | null }> {
   const trimmed = text.trim();
-  if (!trimmed) {
+  const cleanImageUrl = imageUrl?.trim() || null;
+  if (!trimmed && !cleanImageUrl) {
     return { data: null, error: new Error('Message cannot be empty.') };
   }
 
@@ -250,6 +252,7 @@ export async function sendMessage(
         conversation_id: conversationId,
         sender_id: senderId,
         message: trimmed,
+        image_url: cleanImageUrl,
       })
       .select('*')
       .single();
@@ -509,7 +512,7 @@ export async function fetchConversations(currentUserId: string): Promise<{
     // Fetch messages for these conversations ordered by newest first
     const { data: allMessages, error: msgErr } = await supabase
       .from('messages')
-      .select('conversation_id, sender_id, message, created_at')
+      .select('conversation_id, sender_id, message, image_url, created_at')
       .in('conversation_id', conversationIds)
       .order('created_at', { ascending: false });
 
@@ -518,13 +521,17 @@ export async function fetchConversations(currentUserId: string): Promise<{
     }
 
     // Determine latest message per conversation
-    const latestMsgMap = new Map<string, { sender_id: string; message: string; created_at: string }>();
+    const latestMsgMap = new Map<
+      string,
+      { sender_id: string; message: string; image_url?: string | null; created_at: string }
+    >();
     if (allMessages) {
       for (const msg of allMessages as any[]) {
         if (!latestMsgMap.has(msg.conversation_id)) {
           latestMsgMap.set(msg.conversation_id, {
             sender_id: msg.sender_id,
-            message: msg.message,
+            message: msg.message ?? '',
+            image_url: msg.image_url ?? null,
             created_at: msg.created_at,
           });
         }
@@ -589,7 +596,13 @@ export async function fetchConversations(currentUserId: string): Promise<{
       }
 
       const isMe = latestMsg.sender_id === currentUserId;
-      const displayMessage = isMe ? `You: ${latestMsg.message}` : latestMsg.message;
+      const rawText = (latestMsg.message ?? '').trim();
+      const baseSummary = latestMsg.image_url
+        ? rawText
+          ? `📷 ${rawText}`
+          : '📷 Photo'
+        : rawText;
+      const displayMessage = isMe ? `You: ${baseSummary}` : baseSummary;
 
       items.push({
         id: convo.id,

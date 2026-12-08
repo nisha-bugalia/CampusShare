@@ -74,13 +74,13 @@ type SearchResultItem =
   | { type: 'NEED'; data: RequestItem };
 
 export default function SearchScreen() {
-  const { listings, requests, refresh } = useMarketplace();
+  const { listings, requests, refreshIfStale } = useMarketplace();
 
-  // Re-fetch every time the Search tab comes into focus so latest listings appear
+  // Refresh in background when Search regains focus if cached feed is older than 30s
   useFocusEffect(
     React.useCallback(() => {
-      refresh();
-    }, [refresh])
+      refreshIfStale();
+    }, [refreshIfStale])
   );
 
   // State

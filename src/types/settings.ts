@@ -1,6 +1,13 @@
-export interface NotificationPreferences {
-  user_id: string;
+export interface NotificationPreferenceFlags {
   chat_notifications: boolean;
+  listing_notifications: boolean;
+  request_notifications: boolean;
+}
+
+export type NotificationPreferenceKey = keyof NotificationPreferenceFlags;
+
+export interface NotificationPreferences extends NotificationPreferenceFlags {
+  user_id: string;
   updated_at?: string;
 }
 

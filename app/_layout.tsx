@@ -1,8 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View, Text, StyleSheet, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Image, Platform } from 'react-native';
 import { Colors } from '../src/constants/colors';
 import { MarketplaceProvider } from '../src/context/MarketplaceContext';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
@@ -27,6 +27,65 @@ function RootNavigator() {
 
   // Show splash while checking initial auth session or fetching profile for an authenticated user
   const isCheckingAuth = isAuthLoading || (Boolean(session) && isProfileLoading);
+  const isProfileComplete = Boolean(profile?.branch && profile?.hostel);
+
+  const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+  const pendingNotificationDataRef = useRef<Record<string, unknown> | null>(null);
+
+  const navigateFromNotificationData = useCallback(
+    (data: Record<string, unknown> | undefined) => {
+      if (!data) return;
+      if (data.type === 'new_listing' && typeof data.listingId === 'string' && data.listingId) {
+        router.push(`/listing/${data.listingId}`);
+      } else if (data.type === 'new_request' && typeof data.requestId === 'string' && data.requestId) {
+        router.push(`/request/${data.requestId}`);
+      } else if (
+        data.type === 'chat_message' &&
+        typeof data.conversationId === 'string' &&
+        data.conversationId
+      ) {
+        router.push(`/chat/${data.conversationId}`);
+      }
+    },
+    [router]
+  );
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    const handleResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const identifier = response.notification.request.identifier;
+      if (handledNotificationIdsRef.current.has(identifier)) return;
+      handledNotificationIdsRef.current.add(identifier);
+
+      const data = response.notification.request.content.data as Record<string, unknown> | undefined;
+      if (!data) return;
+
+      if (!isCheckingAuth && session && isProfileComplete) {
+        navigateFromNotificationData(data);
+      } else {
+        pendingNotificationDataRef.current = data;
+      }
+    };
+
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (response) {
+          handleResponse(response);
+          Notifications.clearLastNotificationResponseAsync().catch(() => { });
+        }
+      })
+      .catch(() => { });
+
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      handleResponse(response);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [isCheckingAuth, session, isProfileComplete, navigateFromNotificationData]);
 
   useEffect(() => {
     if (isCheckingAuth) return;
@@ -43,9 +102,6 @@ function RootNavigator() {
       return;
     }
 
-    // Authenticated user: check profile completeness (branch and hostel required)
-    const isProfileComplete = Boolean(profile?.branch && profile?.hostel);
-
     if (!isProfileComplete) {
       // Missing branch or hostel -> redirect to onboarding setup
       if (!onOnboarding) {
@@ -56,8 +112,14 @@ function RootNavigator() {
       if (inAuthGroup || onOnboarding) {
         router.replace('/(tabs)');
       }
+
+      if (pendingNotificationDataRef.current) {
+        const pendingData = pendingNotificationDataRef.current;
+        pendingNotificationDataRef.current = null;
+        navigateFromNotificationData(pendingData);
+      }
     }
-  }, [session, isCheckingAuth, profile?.branch, profile?.hostel, segments]);
+  }, [session, isCheckingAuth, isProfileComplete, segments, router, navigateFromNotificationData]);
 
   if (isCheckingAuth) {
     return (

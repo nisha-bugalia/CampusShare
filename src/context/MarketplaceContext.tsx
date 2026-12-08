@@ -18,6 +18,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   ReactNode,
 } from 'react';
@@ -128,6 +129,7 @@ interface MarketplaceContextValue {
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  refreshIfStale: () => Promise<void>;
   /** @deprecated – create forms insert directly via Supabase; call refresh() after */
   addListing: (listing: Listing) => void;
   /** @deprecated – create forms insert directly via Supabase; call refresh() after */
@@ -149,9 +151,17 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [myRequests, setMyRequests] = useState<RequestItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedOnceRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
+  const isFetchingRef = useRef(false);
 
   const fetchFeed = useCallback(async () => {
-    setIsLoading(true);
+    isFetchingRef.current = true;
+    // Only show full-screen loading spinner before the first load completes so
+    // background refreshes never unmount the FlatList and its cached images.
+    if (!hasLoadedOnceRef.current) {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -217,7 +227,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
       if (listingsResult.error) {
         console.warn('[MarketplaceContext] listings fetch error:', listingsResult.error.message);
-        setError(listingsResult.error.message);
+        if (!hasLoadedOnceRef.current) setError(listingsResult.error.message);
       } else {
         const mapped = (listingsResult.data as DbListingWithOwner[])
           .filter((l) => !blockedUserIds.has(l.user_id))
@@ -228,7 +238,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
       if (requestsResult.error) {
         console.warn('[MarketplaceContext] requests fetch error:', requestsResult.error.message);
-        if (!error) setError(requestsResult.error.message);
+        if (!hasLoadedOnceRef.current && !error) setError(requestsResult.error.message);
       } else {
         const mapped = (requestsResult.data as DbRequestWithOwner[])
           .filter((r) => !blockedUserIds.has(r.user_id))
@@ -253,14 +263,29 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       } else if (!user) {
         setMyRequests([]);
       }
+
+      if (!listingsResult.error || !requestsResult.error) {
+        hasLoadedOnceRef.current = true;
+        lastFetchedAtRef.current = Date.now();
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Unknown error';
       console.warn('[MarketplaceContext] fetchFeed error:', msg);
-      setError(msg);
+      if (!hasLoadedOnceRef.current) setError(msg);
     } finally {
+      isFetchingRef.current = false;
       setIsLoading(false);
     }
   }, []);
+
+  const refreshIfStale = useCallback(async () => {
+    const STALE_AFTER_MS = 30_000;
+    if (isFetchingRef.current) return;
+    if (hasLoadedOnceRef.current && Date.now() - lastFetchedAtRef.current < STALE_AFTER_MS) {
+      return;
+    }
+    await fetchFeed();
+  }, [fetchFeed]);
 
   // Fetch on mount and subscribe to profile changes (e.g. hostel update)
   useEffect(() => {
@@ -350,6 +375,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         isLoading,
         error,
         refresh: fetchFeed,
+        refreshIfStale,
         addListing,
         addRequest,
         deleteListing,

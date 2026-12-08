@@ -62,8 +62,11 @@ export interface DbMessage {
   /** References public.profiles(id) */
   sender_id: string;
 
-  /** Text message payload (cannot be empty or whitespace-only) */
+  /** Text message payload (may be empty if image_url is set) */
   message: string;
+
+  /** Optional public URL of an attached chat image */
+  image_url?: string | null;
 
   /** ISO 8601 creation timestamp */
   created_at: string;
@@ -83,6 +86,7 @@ export interface DbMessageInsert {
   conversation_id: string;
   sender_id: string;
   message: string;
+  image_url?: string | null;
 }
 
 /**

@@ -154,6 +154,7 @@ Deno.serve(async (req: Request) => {
     let conversationId: string | null = null;
     let senderId:       string | null = null;
     let messageText:    string | null = null;
+    let imageUrl:       string | null = null;
 
     if (isWebhookCaller) {
       // ── Validate the webhook event ──────────────────────────────
@@ -204,20 +205,22 @@ Deno.serve(async (req: Request) => {
       messageId      = record.id              ?? null;
       conversationId = record.conversation_id ?? null;
       senderId       = record.sender_id       ?? null;
-      messageText    = record.message         ?? null;
+      messageText    = record.message         ?? '';
+      imageUrl       = record.image_url       ?? null;
 
-      // All four fields are required in a valid INSERT record.
-      if (!messageId || !conversationId || !senderId || !messageText) {
+      // id, conversation_id, sender_id are required, plus either non-empty message or image_url.
+      if (!messageId || !conversationId || !senderId || (!messageText?.trim() && !imageUrl)) {
         return new Response(
           JSON.stringify({
             error:
-              'Malformed webhook payload: record is missing one or more required fields ' +
-              '(id, conversation_id, sender_id, message).',
+              'Malformed webhook payload: record is missing required fields ' +
+              '(id, conversation_id, sender_id, and message or image_url).',
             receivedFields: {
               id:              messageId,
               conversation_id: conversationId,
               sender_id:       senderId,
               message:         messageText ? '[present]' : null,
+              image_url:       imageUrl ? '[present]' : null,
             },
           }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -227,14 +230,15 @@ Deno.serve(async (req: Request) => {
       // ── Path B: authenticated-user direct invocation ────────────
       conversationId = body?.conversation_id ?? body?.conversationId ?? null;
       senderId       = body?.sender_id       ?? body?.senderId       ?? null;
-      messageText    = body?.message         ?? body?.text           ?? null;
+      messageText    = body?.message         ?? body?.text           ?? '';
+      imageUrl       = body?.image_url       ?? body?.imageUrl       ?? null;
       messageId      = body?.message_id      ?? body?.messageId      ?? body?.id ?? null;
 
       // message_id shortcut: fetch the rest from the database.
-      if (messageId && (!conversationId || !senderId || !messageText)) {
+      if (messageId && (!conversationId || !senderId || (!messageText?.trim() && !imageUrl))) {
         const { data: fetchedMessage, error: fetchErr } = await supabaseAdmin
           .from('messages')
-          .select('id, conversation_id, sender_id, message')
+          .select('id, conversation_id, sender_id, message, image_url')
           .eq('id', messageId)
           .maybeSingle();
 
@@ -251,7 +255,8 @@ Deno.serve(async (req: Request) => {
         messageId      = fetchedMessage.id;
         conversationId = fetchedMessage.conversation_id;
         senderId       = fetchedMessage.sender_id;
-        messageText    = fetchedMessage.message;
+        messageText    = fetchedMessage.message ?? '';
+        imageUrl       = fetchedMessage.image_url ?? null;
       }
 
       if (!conversationId || !senderId) {
@@ -470,10 +475,15 @@ Deno.serve(async (req: Request) => {
 
     const senderDisplayName = senderProfile?.name || 'New Message';
     const trimmedMessage    = (messageText ?? '').trim();
+    const rawPreview        = imageUrl
+      ? trimmedMessage
+        ? `📷 ${trimmedMessage}`
+        : '📷 Sent a photo'
+      : trimmedMessage || 'Sent you a message';
     const messagePreview    =
-      trimmedMessage.length > 100
-        ? trimmedMessage.substring(0, 97) + '...'
-        : trimmedMessage || 'Sent you a message';
+      rawPreview.length > 100
+        ? rawPreview.substring(0, 97) + '...'
+        : rawPreview;
 
     // ── 9. Format Expo push messages ──────────────────────────────
     const expoMessages = pushTokens.map((t: any) => ({

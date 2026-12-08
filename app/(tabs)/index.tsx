@@ -20,15 +20,15 @@ import { useMarketplace } from '../../src/context/MarketplaceContext';
 type FeedType = 'HAVE' | 'NEED';
 
 export default function HomeScreen() {
-  const { listings, requests, isLoading, error, refresh } = useMarketplace();
+  const { listings, requests, isLoading, error, refresh, refreshIfStale } = useMarketplace();
   const [feedType, setFeedType] = useState<FeedType>('HAVE');
   const [selectedCategory, setSelectedCategory] = useState<ListingCategory>('All');
 
-  // Re-fetch every time the Home tab comes into focus so newly created posts appear.
+  // Refresh in background when Home regains focus if cached feed is older than 30s.
   useFocusEffect(
     React.useCallback(() => {
-      refresh();
-    }, [refresh])
+      refreshIfStale();
+    }, [refreshIfStale])
   );
 
   const filteredListings =

@@ -10,13 +10,12 @@ import {
   Platform,
   Alert,
   ActivityIndicator,
-  Image,
   Modal,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { decode } from 'base64-arraybuffer';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { ListingCategory, ItemMode, RentalUnit } from '../../src/types/listing';
@@ -24,6 +23,10 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useProfile } from '../../src/hooks/useProfile';
 import { useMarketplace } from '../../src/context/MarketplaceContext';
 import { supabase } from '../../src/lib/supabase';
+import {
+  SelectedListingImage,
+  uploadCompressedListingImage,
+} from '../../src/utils/imageUpload';
 
 import { NIT_HOSTELS, NITHostel } from '../../src/constants/campus';
 
@@ -33,11 +36,7 @@ type Mode = 'RENT' | 'SELL' | 'FREE' | null;
 type Category = Exclude<ListingCategory, 'All'> | null;
 type Hostel = NITHostel | null;
 
-interface SelectedImage {
-  uri: string;
-  base64?: string | null;
-  mimeType?: string;
-}
+type SelectedImage = SelectedListingImage;
 
 interface FormErrors {
   itemName?: string;
@@ -101,15 +100,14 @@ export default function CreateHaveScreen() {
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
-        base64: true,
+        quality: 0.85,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
         setSelectedImage({
           uri: asset.uri,
-          base64: asset.base64,
+          width: asset.width,
           mimeType: asset.mimeType || 'image/jpeg',
         });
       }
@@ -134,15 +132,14 @@ export default function CreateHaveScreen() {
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
-        base64: true,
+        quality: 0.85,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
         setSelectedImage({
           uri: asset.uri,
-          base64: asset.base64,
+          width: asset.width,
           mimeType: asset.mimeType || 'image/jpeg',
         });
       }
@@ -210,54 +207,19 @@ export default function CreateHaveScreen() {
     let uploadedFilePath: string | null = null;
     let publicImageUrl: string | null = null;
 
-    // 1. Upload photo if selected
+    // 1. Resize, compress, and upload photo if selected
     if (selectedImage) {
       try {
         setIsUploading(true);
-        const fileExt = selectedImage.uri.split('.').pop()?.toLowerCase() || 'jpg';
-        const cleanExt = fileExt === 'png' ? 'png' : fileExt === 'webp' ? 'webp' : 'jpg';
-        const contentType = selectedImage.mimeType || `image/${cleanExt}`;
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${cleanExt}`;
-        uploadedFilePath = `${user.id}/${fileName}`;
-
-        let fileBody: ArrayBuffer;
-        if (selectedImage.base64) {
-          fileBody = decode(selectedImage.base64);
-        } else {
-          const response = await fetch(selectedImage.uri);
-          fileBody = await response.arrayBuffer();
-        }
-
-        const { error: uploadError } = await supabase.storage
-          .from('listing-images')
-          .upload(uploadedFilePath, fileBody, {
-            contentType,
-            upsert: false,
-          });
-
-        if (uploadError) {
-          console.error('[CreateHave] Supabase Storage upload error:', uploadError);
-          Alert.alert(
-            'Photo Upload Failed',
-            `Could not upload the item photo (${uploadError.message}). Please try again.`
-          );
-          setIsSubmitting(false);
-          setIsUploading(false);
-          return;
-        }
-
-        // Retrieve public URL
-        const { data: urlData } = supabase.storage
-          .from('listing-images')
-          .getPublicUrl(uploadedFilePath);
-
-        publicImageUrl = urlData.publicUrl;
+        const uploaded = await uploadCompressedListingImage(user.id, selectedImage);
+        uploadedFilePath = uploaded.filePath;
+        publicImageUrl = uploaded.publicUrl;
       } catch (uploadErr: any) {
-        console.error('[CreateHave] Unexpected error during image upload:', uploadErr);
+        console.error('[CreateHave] Supabase Storage upload error:', uploadErr);
         Alert.alert(
-          'Photo Upload Error',
+          'Photo Upload Failed',
           uploadErr instanceof Error
-            ? uploadErr.message
+            ? `Could not upload the item photo (${uploadErr.message}). Please try again.`
             : 'An unexpected error occurred while uploading the photo.'
         );
         setIsSubmitting(false);
@@ -643,7 +605,7 @@ export default function CreateHaveScreen() {
                 <Image
                   source={{ uri: selectedImage.uri }}
                   style={styles.previewImage}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
                 <View style={styles.previewActions}>
                   <TouchableOpacity

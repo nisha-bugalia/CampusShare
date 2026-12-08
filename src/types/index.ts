@@ -61,6 +61,8 @@ export type {
 
 // Settings & feedback entities
 export type {
+  NotificationPreferenceFlags,
+  NotificationPreferenceKey,
   NotificationPreferences,
   FeedbackType,
   FeedbackSubmission,

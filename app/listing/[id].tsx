@@ -8,9 +8,9 @@ import {
   Alert,
   SafeAreaView,
   ActivityIndicator,
-  Image,
   Modal,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMarketplace } from '../../src/context/MarketplaceContext';
@@ -26,6 +26,7 @@ import { blockUser, unblockUser, checkBlockStatus } from '../../src/services/saf
 import { BlockStatus } from '../../src/types/safety';
 import ReportModal from '../../src/components/ReportModal';
 import StatusConfirmModal from '../../src/components/StatusConfirmModal';
+import { shareListing } from '../../src/utils/sharePost';
 
 const CATEGORY_ICONS: Record<string, string> = {
   Books: '📚',
@@ -68,7 +69,9 @@ function ListingImage({ uri, fallbackIcon }: { uri: string; fallbackIcon: string
     <Image
       source={{ uri }}
       style={styles.listingImage}
-      resizeMode="cover"
+      contentFit="cover"
+      cachePolicy="disk"
+      transition={150}
       onError={() => setError(true)}
     />
   );
@@ -624,16 +627,29 @@ export default function ListingDetailScreen() {
           headerBackTitle: 'Back',
           headerTitleStyle: { fontSize: 16, fontWeight: '700' },
           headerTintColor: '#0F172A',
-          headerRight: () =>
-            listing.user_id !== user?.id ? (
+          headerRight: () => (
+            <View style={styles.headerRightGroup}>
               <TouchableOpacity
-                onPress={handleOpenSafetyMenu}
-                style={styles.headerRightMenuButton}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                onPress={() => void shareListing(listing)}
+                style={styles.headerShareButton}
+                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Share ${listing.title}`}
               >
-                <Text style={styles.headerRightMenuIcon}>⋮</Text>
+                <Text style={styles.headerShareText}>↗ Share</Text>
               </TouchableOpacity>
-            ) : null,
+              {listing.user_id !== user?.id ? (
+                <TouchableOpacity
+                  onPress={handleOpenSafetyMenu}
+                  style={styles.headerRightMenuButton}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Text style={styles.headerRightMenuIcon}>⋮</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ),
         }}
       />
 
@@ -700,7 +716,12 @@ export default function ListingDetailScreen() {
           </View>
           <View style={styles.ownerCard}>
             {listing.ownerAvatarUrl ? (
-              <Image source={{ uri: listing.ownerAvatarUrl }} style={styles.ownerAvatarImage} />
+              <Image
+                source={{ uri: listing.ownerAvatarUrl }}
+                style={styles.ownerAvatarImage}
+                contentFit="cover"
+                cachePolicy="disk"
+              />
             ) : (
               <View style={styles.ownerAvatar}>
                 <Text style={styles.ownerAvatarText}>
@@ -1357,6 +1378,24 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 12,
     fontWeight: '500',
+  },
+  headerRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  headerShareButton: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: BorderRadius.full,
+  },
+  headerShareText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.light.primary,
   },
   headerRightMenuButton: {
     paddingHorizontal: 12,

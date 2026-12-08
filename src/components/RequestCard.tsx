@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { RequestItem } from '../types/listing';
 import { Colors } from '../constants/colors';
 import { Spacing, BorderRadius } from '../constants/layout';
+import { shareRequest } from '../utils/sharePost';
 
 interface RequestCardProps {
   item: RequestItem;
@@ -63,13 +64,28 @@ export default function RequestCard({ item, onPress, onEdit, onDelete }: Request
       activeOpacity={0.75}
       onPress={handlePress}
     >
-      {/* Card Header: Badge + Time */}
+      {/* Card Header: Badge + Time + Share */}
       <View style={styles.cardHeader}>
         <View style={styles.badgeRow}>
           {renderUrgencyBadge()}
           {renderStatusBadge()}
         </View>
-        <Text style={styles.timeAgo}>{item.timeAgo}</Text>
+        <View style={styles.headerRight}>
+          <Text style={styles.timeAgo}>{item.timeAgo}</Text>
+          <TouchableOpacity
+            style={styles.sharePill}
+            onPress={(e) => {
+              e.stopPropagation();
+              void shareRequest(item);
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Share ${item.title}`}
+          >
+            <Text style={styles.sharePillText}>↗ Share</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Card Main: Icon + Info */}
@@ -171,7 +187,28 @@ const styles = StyleSheet.create({
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    flexShrink: 1,
     gap: 6,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginLeft: 8,
+  },
+  sharePill: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.full,
+  },
+  sharePillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.light.primary,
   },
   badge: {
     paddingHorizontal: 8,

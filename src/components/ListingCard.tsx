@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Image } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Listing, ItemMode } from '../types/listing';
 import { Colors } from '../constants/colors';
 import { Spacing, BorderRadius } from '../constants/layout';
+import { shareListing } from '../utils/sharePost';
 
 interface ListingCardProps {
   item: Listing;
@@ -14,7 +16,8 @@ interface ListingCardProps {
 
 export default function ListingCard({ item, onPress, onEdit, onDelete }: ListingCardProps) {
   const router = useRouter();
-  const [imgError, setImgError] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const imgError = failedImageUrl === item.image_url;
 
   const handlePress = () => {
     if (onPress) {
@@ -92,7 +95,22 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
           {renderModeBadge(item.mode)}
           {renderStatusBadge()}
         </View>
-        <Text style={styles.timeAgo}>{item.timeAgo}</Text>
+        <View style={styles.headerRight}>
+          <Text style={styles.timeAgo}>{item.timeAgo}</Text>
+          <TouchableOpacity
+            style={styles.sharePill}
+            onPress={(e) => {
+              e.stopPropagation();
+              void shareListing(item);
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Share ${item.title}`}
+          >
+            <Text style={styles.sharePillText}>↗ Share</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.cardMain}>
@@ -100,8 +118,11 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
           <Image
             source={{ uri: item.image_url! }}
             style={styles.itemImage}
-            resizeMode="cover"
-            onError={() => setImgError(true)}
+            contentFit="cover"
+            cachePolicy="disk"
+            recyclingKey={item.id}
+            transition={150}
+            onError={() => setFailedImageUrl(item.image_url ?? null)}
           />
         ) : (
           <View style={styles.imagePlaceholder}>
@@ -186,7 +207,28 @@ const styles = StyleSheet.create({
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    flexShrink: 1,
     gap: 6,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginLeft: 8,
+  },
+  sharePill: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.full,
+  },
+  sharePillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.light.primary,
   },
   badge: {
     paddingHorizontal: 8,

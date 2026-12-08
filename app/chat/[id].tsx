@@ -6,6 +6,8 @@ import {
   FlatList,
   TextInput,
   TouchableOpacity,
+  ScrollView,
+  Modal,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -15,6 +17,8 @@ import {
   AppStateStatus,
   LayoutChangeEvent,
 } from 'react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Colors } from '../../src/constants/colors';
@@ -35,6 +39,12 @@ import {
 import { blockUser, unblockUser, checkBlockStatus } from '../../src/services/safetyService';
 import { BlockStatus } from '../../src/types/safety';
 import ReportModal from '../../src/components/ReportModal';
+import {
+  SelectedListingImage,
+  uploadCompressedChatImage,
+} from '../../src/utils/imageUpload';
+
+const MAX_PENDING_IMAGES = 5;
 
 function formatMessageTime(isoString: string): string {
   try {
@@ -58,6 +68,8 @@ export default function ChatScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [inputText, setInputText] = useState<string>('');
+  const [pendingImages, setPendingImages] = useState<SelectedListingImage[]>([]);
+  const [viewerImageUrl, setViewerImageUrl] = useState<string | null>(null);
   const [isSending, setIsSending] = useState<boolean>(false);
   const [keyboardHeight, setKeyboardHeight] = useState<number>(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState<boolean>(false);
@@ -347,10 +359,106 @@ export default function ChatScreen() {
     }
   };
 
-  // ── 3. Send message ──
+  // ── 3. Photo Picking & Send message ──
+  const appendSelectedAssets = (assets: ImagePicker.ImagePickerAsset[]) => {
+    setPendingImages((prev) => {
+      const remaining = MAX_PENDING_IMAGES - prev.length;
+      if (remaining <= 0) return prev;
+      const mapped: SelectedListingImage[] = assets.slice(0, remaining).map((asset) => ({
+        uri: asset.uri,
+        width: asset.width,
+        mimeType: asset.mimeType || 'image/jpeg',
+      }));
+      return [...prev, ...mapped];
+    });
+  };
+
+  const handleTakePhoto = async () => {
+    if (pendingImages.length >= MAX_PENDING_IMAGES) {
+      Alert.alert('Limit Reached', `You can attach up to ${MAX_PENDING_IMAGES} photos at once.`);
+      return;
+    }
+
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permission Needed',
+          'Camera permission is required to take and share photos in chat.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        appendSelectedAssets(result.assets);
+      }
+    } catch (err) {
+      console.warn('[ChatScreen] Error taking photo:', err);
+      Alert.alert('Camera Error', 'Could not open camera. Please try again.');
+    }
+  };
+
+  const handlePickFromGallery = async () => {
+    const remainingSlots = MAX_PENDING_IMAGES - pendingImages.length;
+    if (remainingSlots <= 0) {
+      Alert.alert('Limit Reached', `You can attach up to ${MAX_PENDING_IMAGES} photos at once.`);
+      return;
+    }
+
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permission Needed',
+          'Photo library permission is required to select images.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: remainingSlots,
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        appendSelectedAssets(result.assets);
+      }
+    } catch (err) {
+      console.warn('[ChatScreen] Error selecting image from gallery:', err);
+      Alert.alert('Gallery Error', 'Could not open photo library. Please try again.');
+    }
+  };
+
+  const handleOpenPhotoPicker = () => {
+    if (isSending || isLoading || !!errorMessage) return;
+    if (pendingImages.length >= MAX_PENDING_IMAGES) {
+      Alert.alert('Limit Reached', `You can attach up to ${MAX_PENDING_IMAGES} photos at once.`);
+      return;
+    }
+
+    Alert.alert('Share Photo', 'Take a photo or choose from your gallery.', [
+      { text: 'Take Photo 📸', onPress: handleTakePhoto },
+      { text: 'Choose from Gallery 🖼️', onPress: handlePickFromGallery },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  const handleRemovePendingImage = (index: number) => {
+    setPendingImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const handleSend = async () => {
     const textToSend = inputText.trim();
-    if (!textToSend || isSending) return;
+    const imagesToSend = [...pendingImages];
+    if ((!textToSend && imagesToSend.length === 0) || isSending) return;
 
     if (!user?.id || !id) {
       Alert.alert('Error', 'You must be signed in to send a message.');
@@ -359,34 +467,59 @@ export default function ChatScreen() {
 
     setIsSending(true);
 
-    const { data: newMsg, error } = await sendMessage(id, user.id, textToSend);
+    try {
+      const sentMessages: DbMessage[] = [];
 
-    if (error || !newMsg) {
-      console.error('[ChatScreen] Error sending message:', error);
-      Alert.alert('Send Error', error?.message || 'Could not send message. Please try again.');
-      setIsSending(false);
-      return;
-    }
+      if (imagesToSend.length === 0) {
+        const { data: newMsg, error } = await sendMessage(id, user.id, textToSend);
+        if (error || !newMsg) {
+          throw error || new Error('Could not send message.');
+        }
+        sentMessages.push(newMsg);
+      } else {
+        const uploadedImages = await Promise.all(
+          imagesToSend.map((img) => uploadCompressedChatImage(user.id, id, img))
+        );
 
-    // Success: append message to local state immediately (with duplicate check) and clear input
-    setMessages((prev) => {
-      if (prev.some((m) => m.id === newMsg.id)) {
-        return prev;
+        for (let i = 0; i < uploadedImages.length; i++) {
+          const isLastImage = i === uploadedImages.length - 1;
+          const caption = isLastImage ? textToSend : '';
+          const { data: newMsg, error } = await sendMessage(
+            id,
+            user.id,
+            caption,
+            uploadedImages[i].publicUrl
+          );
+          if (error || !newMsg) {
+            throw error || new Error('Could not send photo.');
+          }
+          sentMessages.push(newMsg);
+        }
       }
-      return [...prev, newMsg];
-    });
-    setInputText('');
-    setIsSending(false);
 
-    // Update sender's read timestamp
-    updateLastReadAt(id, user.id).catch((err) => {
-      console.warn('[ChatScreen] Non-critical: could not update last_read_at on send:', err);
-    });
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((m) => m.id));
+        const uniqueNew = sentMessages.filter((m) => !existingIds.has(m.id));
+        return [...prev, ...uniqueNew];
+      });
+      setInputText('');
+      setPendingImages([]);
 
-    // Ensure view scrolls to the newly sent message
-    setTimeout(() => {
-      flatListRef.current?.scrollToEnd({ animated: true });
-    }, 100);
+      // Update sender's read timestamp
+      updateLastReadAt(id, user.id).catch((err) => {
+        console.warn('[ChatScreen] Non-critical: could not update last_read_at on send:', err);
+      });
+
+      // Ensure view scrolls to the newly sent message
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    } catch (err: any) {
+      console.error('[ChatScreen] Error sending message:', err);
+      Alert.alert('Send Error', err?.message || 'Could not send message. Please try again.');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   // Check if native Android windowSoftInputMode already shrunk the window:
@@ -417,14 +550,52 @@ export default function ChatScreen() {
   // ── Render Message Bubble ──
   const renderMessageItem = ({ item }: { item: DbMessage }) => {
     const isMe = item.sender_id === user?.id;
+    const hasImage = !!item.image_url;
+    const hasText = item.message.trim().length > 0;
 
     return (
       <View style={[styles.messageRow, isMe ? styles.messageRowMe : styles.messageRowOther]}>
-        <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleOther]}>
-          <Text style={[styles.messageText, isMe ? styles.messageTextMe : styles.messageTextOther]}>
-            {item.message}
-          </Text>
-          <Text style={[styles.timeText, isMe ? styles.timeTextMe : styles.timeTextOther]}>
+        <View
+          style={[
+            styles.bubble,
+            isMe ? styles.bubbleMe : styles.bubbleOther,
+            hasImage && styles.bubbleWithImage,
+          ]}
+        >
+          {hasImage && (
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => setViewerImageUrl(item.image_url!)}
+              accessibilityRole="button"
+              accessibilityLabel="View full size photo"
+            >
+              <Image
+                source={{ uri: item.image_url! }}
+                style={styles.messageImage}
+                contentFit="cover"
+                cachePolicy="disk"
+                transition={150}
+              />
+            </TouchableOpacity>
+          )}
+          {hasText && (
+            <Text
+              style={[
+                styles.messageText,
+                isMe ? styles.messageTextMe : styles.messageTextOther,
+                hasImage && styles.messageCaption,
+              ]}
+            >
+              {item.message}
+            </Text>
+          )}
+          <Text
+            style={[
+              styles.timeText,
+              isMe ? styles.timeTextMe : styles.timeTextOther,
+              hasImage && styles.timeTextWithImage,
+            ]}
+          >
             {formatMessageTime(item.created_at)}
           </Text>
         </View>
@@ -610,48 +781,145 @@ export default function ChatScreen() {
                 </Text>
               </View>
             ) : (
-              <View style={styles.inputContainer}>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Type a message..."
-                  placeholderTextColor="#94A3B8"
-                  value={inputText}
-                  onChangeText={setInputText}
-                  onFocus={() => {
-                    isKeyboardVisibleRef.current = true;
-                    setIsKeyboardVisible(true);
-                    if (lastKeyboardHeightRef.current > 0) {
-                      setKeyboardHeight(lastKeyboardHeightRef.current);
+              <View>
+                {/* Pending Photo Preview Strip */}
+                {pendingImages.length > 0 && (
+                  <View style={styles.previewStrip}>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.previewStripContent}
+                      keyboardShouldPersistTaps="handled"
+                    >
+                      {pendingImages.map((img, index) => (
+                        <View key={`${img.uri}-${index}`} style={styles.previewThumbWrapper}>
+                          <Image
+                            source={{ uri: img.uri }}
+                            style={styles.previewThumb}
+                            contentFit="cover"
+                          />
+                          {!isSending && (
+                            <TouchableOpacity
+                              style={styles.previewRemoveBtn}
+                              onPress={() => handleRemovePendingImage(index)}
+                              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                              accessibilityRole="button"
+                              accessibilityLabel="Remove selected photo"
+                            >
+                              <Text style={styles.previewRemoveText}>✕</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      ))}
+                      {pendingImages.length < MAX_PENDING_IMAGES && !isSending && (
+                        <TouchableOpacity
+                          style={styles.previewAddMoreBtn}
+                          onPress={handleOpenPhotoPicker}
+                          activeOpacity={0.75}
+                          accessibilityRole="button"
+                          accessibilityLabel="Add more photos"
+                        >
+                          <Text style={styles.previewAddMoreText}>+</Text>
+                        </TouchableOpacity>
+                      )}
+                    </ScrollView>
+                  </View>
+                )}
+
+                <View style={styles.inputContainer}>
+                  <TouchableOpacity
+                    style={[
+                      styles.attachButton,
+                      (isSending || isLoading || !!errorMessage) && styles.attachButtonDisabled,
+                    ]}
+                    onPress={handleOpenPhotoPicker}
+                    disabled={isSending || isLoading || !!errorMessage}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel="Take or choose photo"
+                  >
+                    <Text style={styles.attachIcon}>📷</Text>
+                  </TouchableOpacity>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder={
+                      pendingImages.length > 0 ? 'Add a caption (optional)...' : 'Type a message...'
                     }
-                    setTimeout(() => {
-                      flatListRef.current?.scrollToEnd({ animated: true });
-                    }, 50);
-                  }}
-                  multiline
-                  maxLength={1000}
-                  editable={!isLoading && !errorMessage}
-                />
-                <TouchableOpacity
-                  style={[
-                    styles.sendButton,
-                    (!inputText.trim() || isSending || isLoading || !!errorMessage) &&
-                      styles.sendButtonDisabled,
-                  ]}
-                  onPress={handleSend}
-                  disabled={!inputText.trim() || isSending || isLoading || !!errorMessage}
-                  activeOpacity={0.8}
-                >
-                  {isSending ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.sendIcon}>➤</Text>
-                  )}
-                </TouchableOpacity>
+                    placeholderTextColor="#94A3B8"
+                    value={inputText}
+                    onChangeText={setInputText}
+                    onFocus={() => {
+                      isKeyboardVisibleRef.current = true;
+                      setIsKeyboardVisible(true);
+                      if (lastKeyboardHeightRef.current > 0) {
+                        setKeyboardHeight(lastKeyboardHeightRef.current);
+                      }
+                      setTimeout(() => {
+                        flatListRef.current?.scrollToEnd({ animated: true });
+                      }, 50);
+                    }}
+                    multiline
+                    maxLength={1000}
+                    editable={!isLoading && !errorMessage && !isSending}
+                  />
+                  <TouchableOpacity
+                    style={[
+                      styles.sendButton,
+                      ((!inputText.trim() && pendingImages.length === 0) ||
+                        isSending ||
+                        isLoading ||
+                        !!errorMessage) &&
+                        styles.sendButtonDisabled,
+                    ]}
+                    onPress={handleSend}
+                    disabled={
+                      (!inputText.trim() && pendingImages.length === 0) ||
+                      isSending ||
+                      isLoading ||
+                      !!errorMessage
+                    }
+                    activeOpacity={0.8}
+                  >
+                    {isSending ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.sendIcon}>➤</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
               </View>
             )}
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Full-screen Photo Viewer Modal */}
+      <Modal
+        visible={!!viewerImageUrl}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewerImageUrl(null)}
+      >
+        <View style={styles.viewerOverlay}>
+          <TouchableOpacity
+            style={[styles.viewerCloseBtn, { top: Math.max(insets.top, 16) + 8 }]}
+            onPress={() => setViewerImageUrl(null)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Close photo viewer"
+          >
+            <Text style={styles.viewerCloseText}>✕</Text>
+          </TouchableOpacity>
+          {viewerImageUrl && (
+            <Image
+              source={{ uri: viewerImageUrl }}
+              style={styles.viewerImage}
+              contentFit="contain"
+              cachePolicy="disk"
+            />
+          )}
+        </View>
+      </Modal>
 
       {/* Safety Report Modal */}
       {convoDetails?.otherUser && (
@@ -758,6 +1026,24 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: BorderRadius.lg,
   },
+  bubbleWithImage: {
+    paddingHorizontal: 6,
+    paddingTop: 6,
+    paddingBottom: 8,
+  },
+  messageImage: {
+    width: 220,
+    height: 220,
+    borderRadius: BorderRadius.md,
+    backgroundColor: '#E2E8F0',
+  },
+  messageCaption: {
+    marginTop: 8,
+    paddingHorizontal: 6,
+  },
+  timeTextWithImage: {
+    paddingHorizontal: 6,
+  },
   bubbleMe: {
     backgroundColor: Colors.light.primary,
     borderBottomRightRadius: 2,
@@ -833,12 +1119,82 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
   },
+  previewStrip: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
+    paddingVertical: 8,
+  },
+  previewStripContent: {
+    paddingHorizontal: Spacing.md,
+    gap: 10,
+    alignItems: 'center',
+  },
+  previewThumbWrapper: {
+    position: 'relative',
+    width: 64,
+    height: 64,
+  },
+  previewThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: BorderRadius.md,
+    backgroundColor: '#E2E8F0',
+  },
+  previewRemoveBtn: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  previewRemoveText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  previewAddMoreBtn: {
+    width: 64,
+    height: 64,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewAddMoreText: {
+    fontSize: 26,
+    color: '#64748B',
+    fontWeight: '400',
+  },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingHorizontal: Spacing.md,
     paddingVertical: 10,
     gap: 8,
+  },
+  attachButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachButtonDisabled: {
+    opacity: 0.5,
+  },
+  attachIcon: {
+    fontSize: 19,
   },
   textInput: {
     flex: 1,
@@ -960,5 +1316,33 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.light.primary,
     marginLeft: 8,
+  },
+
+  // Full-screen Image Viewer
+  viewerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.94)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  viewerCloseBtn: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewerCloseText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  viewerImage: {
+    width: '100%',
+    height: '82%',
   },
 });

@@ -8,10 +8,11 @@ import {
   Alert,
   SafeAreaView,
   ActivityIndicator,
-  Image,
+  // Image imported from expo-image below
   Modal,
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMarketplace } from '../../src/context/MarketplaceContext';
 import { Colors } from '../../src/constants/colors';
@@ -31,6 +32,7 @@ import { blockUser, unblockUser, checkBlockStatus } from '../../src/services/saf
 import { BlockStatus } from '../../src/types/safety';
 import ReportModal from '../../src/components/ReportModal';
 import StatusConfirmModal from '../../src/components/StatusConfirmModal';
+import { shareRequest } from '../../src/utils/sharePost';
 
 export default function RequestDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -485,16 +487,31 @@ export default function RequestDetailScreen() {
           headerBackTitle: 'Back',
           headerTitleStyle: { fontSize: 16, fontWeight: '700' },
           headerTintColor: '#0F172A',
-          headerRight: () =>
-            request && request.user_id !== user?.id ? (
-              <TouchableOpacity
-                onPress={handleOpenSafetyMenu}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                style={{ paddingHorizontal: 12 }}
-              >
-                <Text style={{ fontSize: 22, fontWeight: '700', color: '#0F172A' }}>⋮</Text>
-              </TouchableOpacity>
-            ) : null,
+          headerRight: () => (
+            <View style={styles.headerRightGroup}>
+              {request ? (
+                <TouchableOpacity
+                  onPress={() => void shareRequest(request)}
+                  style={styles.headerShareButton}
+                  hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Share ${request.title}`}
+                >
+                  <Text style={styles.headerShareText}>↗ Share</Text>
+                </TouchableOpacity>
+              ) : null}
+              {request && request.user_id !== user?.id ? (
+                <TouchableOpacity
+                  onPress={handleOpenSafetyMenu}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={{ paddingHorizontal: 12 }}
+                >
+                  <Text style={{ fontSize: 22, fontWeight: '700', color: '#0F172A' }}>⋮</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ),
         }}
       />
 
@@ -567,7 +584,7 @@ export default function RequestDetailScreen() {
             {request.requesterAvatarUrl ? (
               <Image
                 source={{ uri: request.requesterAvatarUrl }}
-                style={styles.requesterAvatarImage}
+                style={styles.requesterAvatarImage} contentFit="cover" cachePolicy="disk"
               />
             ) : (
               <View style={styles.requesterAvatar}>
@@ -1276,5 +1293,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#475569',
+  },
+  headerRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  headerShareButton: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: BorderRadius.full,
+  },
+  headerShareText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.light.primary,
   },
 });

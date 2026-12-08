@@ -28,17 +28,17 @@ export default function ProfileScreen() {
     myListings,
     myRequests,
     isLoading: feedLoading,
-    refresh,
+    refreshIfStale,
     deleteListing,
     deleteRequest,
   } = useMarketplace();
   const [activeTab, setActiveTab] = useState<TabType>('HAVE');
 
-  // Re-fetch feed whenever Profile tab is active so new posts appear immediately
+  // Refresh in background when Profile regains focus if cached feed is older than 30s
   useFocusEffect(
     React.useCallback(() => {
-      refresh();
-    }, [refresh])
+      refreshIfStale();
+    }, [refreshIfStale])
   );
 
   // Derive display values from the real profile (fallback to auth metadata)

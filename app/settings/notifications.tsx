@@ -17,14 +17,54 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
 } from '../../src/services/settingsService';
+import type {
+  NotificationPreferenceFlags,
+  NotificationPreferenceKey,
+} from '../../src/types/settings';
+
+interface NotificationOption {
+  key: NotificationPreferenceKey;
+  icon: string;
+  title: string;
+  subtitle: string;
+}
+
+const NOTIFICATION_OPTIONS: NotificationOption[] = [
+  {
+    key: 'chat_notifications',
+    icon: '💬',
+    title: 'Messages',
+    subtitle: 'Receive push alerts for new marketplace chat messages',
+  },
+  {
+    key: 'listing_notifications',
+    icon: '🛍️',
+    title: 'New Listings',
+    subtitle: 'Receive push alerts when someone posts an item (I HAVE)',
+  },
+  {
+    key: 'request_notifications',
+    icon: '🙋',
+    title: 'New Requests',
+    subtitle: 'Receive push alerts when someone posts a request (I NEED)',
+  },
+];
 
 export default function NotificationsSettingsScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
-  const [chatNotifications, setChatNotifications] = useState(true);
+  const [preferences, setPreferences] = useState<NotificationPreferenceFlags>({
+    chat_notifications: true,
+    listing_notifications: true,
+    request_notifications: true,
+  });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [savingKeys, setSavingKeys] = useState<Record<NotificationPreferenceKey, boolean>>({
+    chat_notifications: false,
+    listing_notifications: false,
+    request_notifications: false,
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -34,12 +74,12 @@ export default function NotificationsSettingsScreen() {
         return;
       }
       try {
-        const { chatNotifications: enabled, error } = await getNotificationPreferences(user.id);
+        const { preferences: loaded, error } = await getNotificationPreferences(user.id);
         if (isMounted) {
           if (error) {
             console.warn('[NotificationsSettings] Error loading preference:', error.message);
           }
-          setChatNotifications(enabled);
+          setPreferences(loaded);
         }
       } catch (err) {
         console.warn('[NotificationsSettings] Unexpected load error:', err);
@@ -56,25 +96,24 @@ export default function NotificationsSettingsScreen() {
     };
   }, [user?.id]);
 
-  const handleToggle = async (newValue: boolean) => {
-    if (!user?.id || saving) return;
+  const handleToggle = async (key: NotificationPreferenceKey, newValue: boolean) => {
+    if (!user?.id || savingKeys[key]) return;
 
     // Optimistically update UI
-    setChatNotifications(newValue);
-    setSaving(true);
+    setPreferences((prev) => ({ ...prev, [key]: newValue }));
+    setSavingKeys((prev) => ({ ...prev, [key]: true }));
 
     try {
-      const { error } = await updateNotificationPreferences(user.id, newValue);
+      const { error } = await updateNotificationPreferences(user.id, { [key]: newValue });
       if (error) {
-        // Rollback on error
-        setChatNotifications(!newValue);
+        setPreferences((prev) => ({ ...prev, [key]: !newValue }));
         Alert.alert('Update Failed', error.message || 'Could not update notification preference.');
       }
     } catch (err: any) {
-      setChatNotifications(!newValue);
+      setPreferences((prev) => ({ ...prev, [key]: !newValue }));
       Alert.alert('Error', err instanceof Error ? err.message : 'An unexpected error occurred.');
     } finally {
-      setSaving(false);
+      setSavingKeys((prev) => ({ ...prev, [key]: false }));
     }
   };
 
@@ -101,38 +140,45 @@ export default function NotificationsSettingsScreen() {
         <Text style={styles.sectionHeader}>PUSH NOTIFICATIONS</Text>
 
         <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.rowLeft}>
-              <View style={styles.iconContainer}>
-                <Text style={styles.icon}>💬</Text>
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.rowTitle}>Chat Notifications</Text>
-                <Text style={styles.rowSubtitle}>
-                  Receive push alerts for new marketplace messages
-                </Text>
-              </View>
-            </View>
+          {NOTIFICATION_OPTIONS.map((option, index) => {
+            const enabled = preferences[option.key];
+            const isSaving = savingKeys[option.key];
+            return (
+              <React.Fragment key={option.key}>
+                {index > 0 && <View style={styles.divider} />}
+                <View style={styles.row}>
+                  <View style={styles.rowLeft}>
+                    <View style={styles.iconContainer}>
+                      <Text style={styles.icon}>{option.icon}</Text>
+                    </View>
+                    <View style={styles.textContainer}>
+                      <Text style={styles.rowTitle}>{option.title}</Text>
+                      <Text style={styles.rowSubtitle}>{option.subtitle}</Text>
+                    </View>
+                  </View>
 
-            {loading ? (
-              <ActivityIndicator size="small" color={Colors.light.primary} />
-            ) : (
-              <Switch
-                value={chatNotifications}
-                onValueChange={handleToggle}
-                trackColor={{ false: '#CBD5E1', true: '#93C5FD' }}
-                thumbColor={chatNotifications ? Colors.light.primary : '#F1F5F9'}
-                disabled={saving}
-              />
-            )}
-          </View>
+                  {loading ? (
+                    <ActivityIndicator size="small" color={Colors.light.primary} />
+                  ) : (
+                    <Switch
+                      value={enabled}
+                      onValueChange={(value) => handleToggle(option.key, value)}
+                      trackColor={{ false: '#CBD5E1', true: '#93C5FD' }}
+                      thumbColor={enabled ? Colors.light.primary : '#F1F5F9'}
+                      disabled={isSaving}
+                    />
+                  )}
+                </View>
+              </React.Fragment>
+            );
+          })}
         </View>
 
         <View style={styles.infoCard}>
           <Text style={styles.infoIcon}>ℹ️</Text>
           <Text style={styles.infoText}>
-            Disabling chat notifications stops CampusShare from sending push alerts to your
-            devices. You will still receive messages in your inbox when you open the app.
+            Turn off any category above to stop push alerts for it. You will still see all
+            messages, listings, and requests inside CampusShare whenever you open the app.
           </Text>
         </View>
       </ScrollView>
@@ -179,6 +225,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.light.border,
+    marginVertical: Spacing.sm,
   },
   rowLeft: {
     flexDirection: 'row',

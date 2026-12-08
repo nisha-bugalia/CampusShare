@@ -17,7 +17,7 @@
         "backgroundImage": "./assets/android-adaptive-background.png"
       },
       "package": "com.nitcampus.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "googleServicesFile": "./google-services.json",
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize"
@@ -30,7 +30,8 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image-picker",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-image"
     ],
     "extra": {
       "router": {},
