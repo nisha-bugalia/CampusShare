@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
@@ -54,9 +55,9 @@ export default function EditProfileScreen() {
     if (profile) {
       setName(
         profile.name ||
-          (user?.user_metadata?.full_name as string | undefined) ||
-          (user?.user_metadata?.name as string | undefined) ||
-          ''
+        (user?.user_metadata?.full_name as string | undefined) ||
+        (user?.user_metadata?.name as string | undefined) ||
+        ''
       );
       setBranch(profile.branch || '');
       setHostel(profile.hostel || '');
@@ -150,7 +151,12 @@ export default function EditProfileScreen() {
             </View>
             {profile?.verified && (
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedCheck}>✓</Text>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={14}
+                  color="#047857"
+                  style={styles.verifiedCheck}
+                />
                 <Text style={styles.verifiedText}>Verified Student</Text>
               </View>
             )}
@@ -158,13 +164,13 @@ export default function EditProfileScreen() {
 
           {successMsg ? (
             <View style={styles.successBanner}>
-              <Text style={styles.successIcon}>✓</Text>
+              <Ionicons name="checkmark-circle" size={18} color="#047857" />
               <Text style={styles.successText}>{successMsg}</Text>
             </View>
           ) : null}
           {errorMsg ? (
             <View style={styles.errorBanner}>
-              <Text style={styles.errorIcon}>⚠️</Text>
+              <Ionicons name="alert-circle-outline" size={18} color="#DC2626" />
               <Text style={styles.errorText}>{errorMsg}</Text>
             </View>
           ) : null}
@@ -199,7 +205,7 @@ export default function EditProfileScreen() {
                 <Text style={[styles.pickerButtonText, !branch && styles.pickerButtonTextEmpty]} numberOfLines={1}>
                   {branch || 'Select your branch'}
                 </Text>
-                <Text style={styles.pickerChevron}>›</Text>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
             </View>
             <View style={styles.fieldDivider} />
@@ -214,7 +220,7 @@ export default function EditProfileScreen() {
                 <Text style={[styles.pickerButtonText, !hostel && styles.pickerButtonTextEmpty]} numberOfLines={1}>
                   {hostel || 'Select your hostel'}
                 </Text>
-                <Text style={styles.pickerChevron}>›</Text>
+                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
               </TouchableOpacity>
             </View>
           </View>
@@ -226,7 +232,10 @@ export default function EditProfileScreen() {
               These fields are managed by Supabase Auth and cannot be changed here.
             </Text>
             <View style={styles.readOnlyRow}>
-              <Text style={styles.readOnlyLabel}>📧 Email</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="mail-outline" size={15} color={Colors.light.textMuted} />
+                <Text style={styles.readOnlyLabel}>Email</Text>
+              </View>
               <Text style={styles.readOnlyValue} numberOfLines={1}>{displayEmail}</Text>
             </View>
           </View>
@@ -261,7 +270,7 @@ export default function EditProfileScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{pickerTitle}</Text>
               <TouchableOpacity onPress={() => setPickerVisible(false)} style={styles.modalCloseButton}>
-                <Text style={styles.modalCloseIcon}>✕</Text>
+                <Ionicons name="close" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
             <FlatList
@@ -277,7 +286,7 @@ export default function EditProfileScreen() {
                     activeOpacity={0.7}
                   >
                     <Text style={[styles.pickerOptionText, isSelected && styles.pickerOptionTextSelected]}>{item}</Text>
-                    {isSelected && <Text style={styles.pickerCheckmark}>✓</Text>}
+                    {isSelected && <Ionicons name="checkmark" size={18} color={Colors.light.primary} />}
                   </TouchableOpacity>
                 );
               }}

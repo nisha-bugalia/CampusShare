@@ -1,10 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { RequestItem } from '../types/listing';
 import { Colors } from '../constants/colors';
 import { Spacing, BorderRadius } from '../constants/layout';
 import { shareRequest } from '../utils/sharePost';
+import { getCategoryIoniconName } from '../utils/categoryIcons';
 
 interface RequestCardProps {
   item: RequestItem;
@@ -83,7 +85,10 @@ export default function RequestCard({ item, onPress, onEdit, onDelete }: Request
             accessibilityRole="button"
             accessibilityLabel={`Share ${item.title}`}
           >
-            <Text style={styles.sharePillText}>↗ Share</Text>
+            <View style={styles.sharePillInner}>
+              <Ionicons name="share-outline" size={12} color={Colors.light.primary} />
+              <Text style={styles.sharePillText}>Share</Text>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -91,7 +96,12 @@ export default function RequestCard({ item, onPress, onEdit, onDelete }: Request
       {/* Card Main: Icon + Info */}
       <View style={styles.cardMain}>
         <View style={styles.imagePlaceholder}>
-          <Text style={styles.itemGlyph}>{item.icon}</Text>
+          <Ionicons
+            name={getCategoryIoniconName(item.category)}
+            size={26}
+            color="#B45309"
+            style={styles.itemGlyph}
+          />
           <Text style={styles.placeholderLabel}>REQUEST</Text>
         </View>
 
@@ -103,7 +113,12 @@ export default function RequestCard({ item, onPress, onEdit, onDelete }: Request
             Budget: <Text style={styles.budgetHighlight}>{item.budget}</Text>
           </Text>
           <View style={styles.locationRow}>
-            <Text style={styles.locationPin}>📍</Text>
+            <Ionicons
+              name="location-outline"
+              size={13}
+              color={Colors.light.textMuted}
+              style={styles.locationPin}
+            />
             <Text style={styles.locationText}>{item.hostel}</Text>
           </View>
         </View>
@@ -140,7 +155,12 @@ export default function RequestCard({ item, onPress, onEdit, onDelete }: Request
               }}
               activeOpacity={0.7}
             >
-              <Text style={styles.actionIcon}>✏️</Text>
+              <Ionicons
+                name="create-outline"
+                size={15}
+                color={Colors.light.primary}
+                style={styles.actionIcon}
+              />
               <Text style={styles.actionTextEdit}>Edit</Text>
             </TouchableOpacity>
           )}
@@ -154,7 +174,12 @@ export default function RequestCard({ item, onPress, onEdit, onDelete }: Request
               }}
               activeOpacity={0.7}
             >
-              <Text style={styles.actionIcon}>🗑️</Text>
+              <Ionicons
+                name="trash-outline"
+                size={15}
+                color="#DC2626"
+                style={styles.actionIcon}
+              />
               <Text style={styles.actionTextDelete}>Delete</Text>
             </TouchableOpacity>
           )}
@@ -204,6 +229,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: BorderRadius.full,
+  },
+  sharePillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   sharePillText: {
     fontSize: 11,
@@ -276,8 +306,7 @@ const styles = StyleSheet.create({
     marginRight: Spacing.md,
   },
   itemGlyph: {
-    fontSize: 26,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   placeholderLabel: {
     fontSize: 8,
@@ -310,8 +339,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   locationPin: {
-    fontSize: 11,
-    marginRight: 2,
+    marginRight: 3,
   },
   locationText: {
     fontSize: 12,
@@ -382,7 +410,6 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.sm,
   },
   actionIcon: {
-    fontSize: 13,
     marginRight: 6,
   },
   actionTextEdit: {

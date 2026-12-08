@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { CATEGORIES } from '../../src/constants/mockData';
@@ -89,7 +90,12 @@ export default function HomeScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.centeredState}>
-          <Text style={styles.emptyIcon}>⚠️</Text>
+          <Ionicons
+            name="alert-circle-outline"
+            size={44}
+            color="#D97706"
+            style={styles.emptyIcon}
+          />
           <Text style={styles.emptyTitle}>Couldn't load feed</Text>
           <Text style={styles.emptySubtitle}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={refresh} activeOpacity={0.8}>
@@ -170,7 +176,12 @@ export default function HomeScreen() {
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>📭</Text>
+                <Ionicons
+                  name="mail-open-outline"
+                  size={44}
+                  color={Colors.light.textMuted}
+                  style={styles.emptyIcon}
+                />
                 <Text style={styles.emptyTitle}>No items available</Text>
                 <Text style={styles.emptySubtitle}>
                   {selectedCategory === 'All'
@@ -189,7 +200,12 @@ export default function HomeScreen() {
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>🔍</Text>
+                <Ionicons
+                  name="search-outline"
+                  size={44}
+                  color={Colors.light.textMuted}
+                  style={styles.emptyIcon}
+                />
                 <Text style={styles.emptyTitle}>No requests found</Text>
                 <Text style={styles.emptySubtitle}>
                   {selectedCategory === 'All'
@@ -413,7 +429,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   emptyIcon: {
-    fontSize: 40,
     marginBottom: 12,
   },
   emptyTitle: {

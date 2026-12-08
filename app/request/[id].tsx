@@ -14,11 +14,12 @@ import {
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { useMarketplace } from '../../src/context/MarketplaceContext';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { RequestItem, ListingCategory } from '../../src/types/listing';
-import { DbRequestStatus } from '../../src/types/databaseRequest';
+import { DbRequestDuration, DbRequestStatus } from '../../src/types/databaseRequest';
 import { supabase } from '../../src/lib/supabase';
 import { useAuth } from '../../src/context/AuthContext';
 import { getOrCreateRequestConversation } from '../../src/services/chatService';
@@ -33,6 +34,7 @@ import { BlockStatus } from '../../src/types/safety';
 import ReportModal from '../../src/components/ReportModal';
 import StatusConfirmModal from '../../src/components/StatusConfirmModal';
 import { shareRequest } from '../../src/utils/sharePost';
+import { getCategoryIoniconName } from '../../src/utils/categoryIcons';
 
 export default function RequestDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -55,7 +57,7 @@ export default function RequestDetailScreen() {
     message: string;
     confirmLabel: string;
     confirmColor?: string;
-    icon?: string;
+    icon?: IoniconsIconName;
     targetStatus: DbRequestStatus;
   }>({
     visible: false,
@@ -147,6 +149,7 @@ export default function RequestDetailScreen() {
           urgency: 'Needed',
           budget: formatBudget(data.budget),
           rawBudget: data.budget,
+          neededFor: data.needed_for as DbRequestDuration | null,
           hostel: data.hostel,
           description: data.description,
           icon: getCategoryIcon(data.category),
@@ -266,11 +269,16 @@ export default function RequestDetailScreen() {
     );
   }
 
-  if (!request) {
+    if (!request) {
     return (
       <SafeAreaView style={styles.notFoundContainer}>
         <Stack.Screen options={{ title: 'Request Not Found' }} />
-        <Text style={styles.notFoundIcon}>🔍</Text>
+        <Ionicons
+          name="search-outline"
+          size={44}
+          color={Colors.light.textMuted}
+          style={styles.notFoundIcon}
+        />
         <Text style={styles.notFoundTitle}>Request not found</Text>
         <Text style={styles.notFoundSubtitle}>
           This request may have been removed or is no longer available.
@@ -292,7 +300,7 @@ export default function RequestDetailScreen() {
         'This will remove the request from the active feed. It will remain in your history.',
       confirmLabel: 'Mark as Fulfilled',
       confirmColor: '#16A34A',
-      icon: '✅',
+      icon: 'checkmark-circle-outline',
       targetStatus: 'fulfilled',
     });
   };
@@ -304,7 +312,7 @@ export default function RequestDetailScreen() {
       message: 'This will cancel the request and remove it from the active feed.',
       confirmLabel: 'Cancel Request',
       confirmColor: '#DC2626',
-      icon: '🚫',
+      icon: 'ban-outline',
       targetStatus: 'cancelled',
     });
   };
@@ -378,22 +386,25 @@ export default function RequestDetailScreen() {
 
     if (request.status === 'fulfilled') {
       return (
-        <View style={[styles.badge, styles.badgeStatusFulfilled]}>
-          <Text style={styles.badgeStatusFulfilledText}>✅ FULFILLED</Text>
+        <View style={[styles.badge, styles.badgeStatusFulfilled, styles.badgeWithIcon]}>
+          <Ionicons name="checkmark-circle" size={11} color="#047857" />
+          <Text style={styles.badgeStatusFulfilledText}>FULFILLED</Text>
         </View>
       );
     }
     if (request.status === 'cancelled') {
       return (
-        <View style={[styles.badge, styles.badgeStatusCancelled]}>
-          <Text style={styles.badgeStatusCancelledText}>⚪ CANCELLED</Text>
+        <View style={[styles.badge, styles.badgeStatusCancelled, styles.badgeWithIcon]}>
+          <Ionicons name="close-circle" size={11} color="#64748B" />
+          <Text style={styles.badgeStatusCancelledText}>CANCELLED</Text>
         </View>
       );
     }
     if (isOwnerRequest && request.status === 'active') {
       return (
-        <View style={[styles.badge, styles.badgeStatusActive]}>
-          <Text style={styles.badgeStatusActiveText}>🟢 ACTIVE</Text>
+        <View style={[styles.badge, styles.badgeStatusActive, styles.badgeWithIcon]}>
+          <Ionicons name="ellipse" size={8} color="#16A34A" />
+          <Text style={styles.badgeStatusActiveText}>ACTIVE</Text>
         </View>
       );
     }
@@ -407,19 +418,26 @@ export default function RequestDetailScreen() {
     let bannerBorder = '#A7F3D0';
     let bannerTitle = 'Fulfilled — Request Completed';
     let bannerDesc = 'The requester has found what they needed.';
-    let bannerIcon = '✅';
+    let bannerIcon: IoniconsIconName = 'checkmark-circle-outline';
+    let bannerIconColor = '#047857';
 
     if (request.status === 'cancelled') {
       bannerBg = '#F8FAFC';
       bannerBorder = '#E2E8F0';
       bannerTitle = 'Request Cancelled';
       bannerDesc = 'This request was cancelled by the creator.';
-      bannerIcon = '⚪';
+      bannerIcon = 'close-circle-outline';
+      bannerIconColor = '#64748B';
     }
 
     return (
       <View style={[styles.inactiveBanner, { backgroundColor: bannerBg, borderColor: bannerBorder }]}>
-        <Text style={styles.inactiveBannerIcon}>{bannerIcon}</Text>
+        <Ionicons
+          name={bannerIcon}
+          size={20}
+          color={bannerIconColor}
+          style={styles.inactiveBannerIcon}
+        />
         <View style={styles.inactiveBannerTextCol}>
           <Text style={styles.inactiveBannerTitle}>{bannerTitle}</Text>
           <Text style={styles.inactiveBannerDesc}>{bannerDesc}</Text>
@@ -498,7 +516,10 @@ export default function RequestDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Share ${request.title}`}
                 >
-                  <Text style={styles.headerShareText}>↗ Share</Text>
+                  <View style={styles.inlineIconRow}>
+                    <Ionicons name="share-outline" size={14} color={Colors.light.primary} />
+                    <Text style={styles.headerShareText}>Share</Text>
+                  </View>
                 </TouchableOpacity>
               ) : null}
               {request && request.user_id !== user?.id ? (
@@ -507,7 +528,7 @@ export default function RequestDetailScreen() {
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   style={{ paddingHorizontal: 12 }}
                 >
-                  <Text style={{ fontSize: 22, fontWeight: '700', color: '#0F172A' }}>⋮</Text>
+                  <Ionicons name="ellipsis-vertical" size={20} color="#0F172A" />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -522,7 +543,12 @@ export default function RequestDetailScreen() {
       >
         {/* Icon Banner */}
         <View style={styles.iconBanner}>
-          <Text style={styles.bannerIcon}>{request.icon}</Text>
+          <Ionicons
+            name={getCategoryIoniconName(request.category)}
+            size={44}
+            color="#B45309"
+            style={styles.bannerIcon}
+          />
           <Text style={styles.bannerLabel}>I NEED</Text>
         </View>
 
@@ -544,14 +570,36 @@ export default function RequestDetailScreen() {
             <Text style={styles.budgetValue}>{request.budget}</Text>
           </View>
 
+          {request.neededFor ? (
+            <View style={styles.neededForRow}>
+              <Ionicons
+                name="time-outline"
+                size={15}
+                color={Colors.light.textMuted}
+                style={styles.metaIcon}
+              />
+              <Text style={styles.metaText}>Needed for: {request.neededFor}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
-              <Text style={styles.metaIcon}>📍</Text>
+              <Ionicons
+                name="location-outline"
+                size={15}
+                color={Colors.light.textMuted}
+                style={styles.metaIcon}
+              />
               <Text style={styles.metaText}>{request.requesterHostel || request.hostel}</Text>
             </View>
             <View style={styles.metaDivider} />
             <View style={styles.metaItem}>
-              <Text style={styles.metaIcon}>🏷️</Text>
+              <Ionicons
+                name="pricetag-outline"
+                size={15}
+                color={Colors.light.textMuted}
+                style={styles.metaIcon}
+              />
               <Text style={styles.metaText}>{request.category}</Text>
             </View>
           </View>
@@ -598,7 +646,7 @@ export default function RequestDetailScreen() {
                 <Text style={styles.requesterName}>{request.requesterName}</Text>
                 {request.requesterVerified && (
                   <View style={styles.verifiedBadge}>
-                    <Text style={styles.verifiedBadgeText}>✓</Text>
+                    <Ionicons name="checkmark" size={11} color="#FFFFFF" />
                   </View>
                 )}
               </View>
@@ -624,7 +672,10 @@ export default function RequestDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={styles.primaryButtonText}>✅  Mark as Fulfilled</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryButtonText}>Mark as Fulfilled</Text>
+              </View>
             </TouchableOpacity>
           )}
 
@@ -636,7 +687,10 @@ export default function RequestDetailScreen() {
                 onPress={() => router.push(`/edit/need?id=${request.id}`)}
                 activeOpacity={0.8}
               >
-                <Text style={styles.secondaryButtonText}>✏️ Edit</Text>
+                <View style={styles.inlineIconRow}>
+                  <Ionicons name="create-outline" size={15} color="#0F172A" />
+                  <Text style={styles.secondaryButtonText}>Edit</Text>
+                </View>
               </TouchableOpacity>
             )}
 
@@ -647,7 +701,10 @@ export default function RequestDetailScreen() {
                 activeOpacity={0.8}
                 disabled={isUpdatingStatus}
               >
-                <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>🚫 Cancel</Text>
+                <View style={styles.inlineIconRow}>
+                  <Ionicons name="ban-outline" size={15} color="#DC2626" />
+                  <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>Cancel</Text>
+                </View>
               </TouchableOpacity>
             )}
 
@@ -657,7 +714,10 @@ export default function RequestDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>🗑️ Delete</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="trash-outline" size={15} color="#DC2626" />
+                <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>Delete</Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -677,18 +737,28 @@ export default function RequestDetailScreen() {
               {isStartingChat ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
-                <Text style={styles.chatButtonText}>
-                  {blockStatus.isBidirectional ? '🚫  Requester is Blocked' : '💬  Chat with Requester'}
-                </Text>
+                <View style={styles.inlineIconRow}>
+                  <Ionicons
+                    name={blockStatus.isBidirectional ? 'ban-outline' : 'chatbubble-ellipses-outline'}
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.chatButtonText}>
+                    {blockStatus.isBidirectional ? 'Requester is Blocked' : 'Chat with Requester'}
+                  </Text>
+                </View>
               )}
             </TouchableOpacity>
           ) : (
             <View style={[styles.actionButton, styles.disabledButton]}>
-              <Text style={styles.disabledButtonText}>
-                {request.status === 'fulfilled'
-                  ? '🔒  Request Fulfilled'
-                  : '🔒  Request Cancelled'}
-              </Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="lock-closed-outline" size={16} color="#64748B" />
+                <Text style={styles.disabledButtonText}>
+                  {request.status === 'fulfilled'
+                    ? 'Request Fulfilled'
+                    : 'Request Cancelled'}
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -743,7 +813,7 @@ export default function RequestDetailScreen() {
                   });
                 }}
               >
-                <Text style={styles.actionSheetOptionIcon}>🚩</Text>
+                <Ionicons name="flag-outline" size={18} color="#475569" />
                 <Text style={styles.actionSheetOptionText}>Report Request</Text>
               </TouchableOpacity>
 
@@ -763,7 +833,7 @@ export default function RequestDetailScreen() {
                   });
                 }}
               >
-                <Text style={styles.actionSheetOptionIcon}>👤</Text>
+                <Ionicons name="person-outline" size={18} color="#475569" />
                 <Text style={styles.actionSheetOptionText}>
                   Report Requester ({request.requesterName || 'Requester'})
                 </Text>
@@ -790,7 +860,11 @@ export default function RequestDetailScreen() {
                   }
                 }}
               >
-                <Text style={styles.actionSheetOptionIcon}>🚫</Text>
+                <Ionicons
+                  name="ban-outline"
+                  size={18}
+                  color={blockStatus.isBlocked ? '#475569' : '#DC2626'}
+                />
                 <Text
                   style={[
                     styles.actionSheetOptionText,
@@ -1022,6 +1096,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#B45309',
   },
+  neededForRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1149,6 +1228,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
+  },
+  inlineIconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  badgeWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   actionButton: {
     flex: 1,

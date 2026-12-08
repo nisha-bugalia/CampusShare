@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Listing, ItemMode } from '../types/listing';
 import { Colors } from '../constants/colors';
 import { Spacing, BorderRadius } from '../constants/layout';
 import { shareListing } from '../utils/sharePost';
+import { getCategoryIoniconName } from '../utils/categoryIcons';
 
 interface ListingCardProps {
   item: Listing;
@@ -108,7 +110,10 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
             accessibilityRole="button"
             accessibilityLabel={`Share ${item.title}`}
           >
-            <Text style={styles.sharePillText}>↗ Share</Text>
+            <View style={styles.sharePillInner}>
+              <Ionicons name="share-outline" size={12} color={Colors.light.primary} />
+              <Text style={styles.sharePillText}>Share</Text>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -126,7 +131,12 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
           />
         ) : (
           <View style={styles.imagePlaceholder}>
-            <Text style={styles.itemGlyph}>{item.icon}</Text>
+            <Ionicons
+              name={getCategoryIoniconName(item.category)}
+              size={26}
+              color={Colors.light.primary}
+              style={styles.itemGlyph}
+            />
             <Text style={styles.placeholderLabel}>PHOTO</Text>
           </View>
         )}
@@ -137,7 +147,12 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
           </Text>
           <Text style={styles.itemPrice}>{item.price}</Text>
           <View style={styles.locationRow}>
-            <Text style={styles.locationPin}>📍</Text>
+            <Ionicons
+              name="location-outline"
+              size={13}
+              color={Colors.light.textMuted}
+              style={styles.locationPin}
+            />
             <Text style={styles.locationText} numberOfLines={1} ellipsizeMode="tail">
               {item.hostel}
             </Text>
@@ -160,7 +175,12 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
               }}
               activeOpacity={0.7}
             >
-              <Text style={styles.actionIcon}>✏️</Text>
+              <Ionicons
+                name="create-outline"
+                size={15}
+                color={Colors.light.primary}
+                style={styles.actionIcon}
+              />
               <Text style={styles.actionTextEdit}>Edit</Text>
             </TouchableOpacity>
           )}
@@ -174,7 +194,12 @@ export default function ListingCard({ item, onPress, onEdit, onDelete }: Listing
               }}
               activeOpacity={0.7}
             >
-              <Text style={styles.actionIcon}>🗑️</Text>
+              <Ionicons
+                name="trash-outline"
+                size={15}
+                color="#DC2626"
+                style={styles.actionIcon}
+              />
               <Text style={styles.actionTextDelete}>Delete</Text>
             </TouchableOpacity>
           )}
@@ -224,6 +249,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: BorderRadius.full,
+  },
+  sharePillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   sharePillText: {
     fontSize: 11,
@@ -277,8 +307,7 @@ const styles = StyleSheet.create({
     marginRight: Spacing.md,
   },
   itemGlyph: {
-    fontSize: 26,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   placeholderLabel: {
     fontSize: 8,
@@ -308,8 +337,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   locationPin: {
-    fontSize: 11,
-    marginRight: 2,
+    marginRight: 3,
   },
   locationText: {
     fontSize: 12,
@@ -342,7 +370,6 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.sm,
   },
   actionIcon: {
-    fontSize: 13,
     marginRight: 6,
   },
   actionTextEdit: {

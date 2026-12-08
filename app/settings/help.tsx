@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
@@ -112,9 +113,11 @@ export default function HelpFeedbackScreen() {
                   activeOpacity={0.7}
                   disabled={submitting}
                 >
-                  <Text style={[styles.typeButtonIcon]}>
-                    {t === 'Report a Problem' ? '🐛' : '💡'}
-                  </Text>
+                  <Ionicons
+                    name={t === 'Report a Problem' ? 'bug-outline' : 'bulb-outline'}
+                    size={16}
+                    color={isSelected ? Colors.light.primary : Colors.light.textMuted}
+                  />
                   <Text
                     style={[styles.typeButtonText, isSelected && styles.typeButtonTextSelected]}
                   >
@@ -128,14 +131,14 @@ export default function HelpFeedbackScreen() {
           {/* Success / Error banners */}
           {successMessage ? (
             <View style={styles.successBanner}>
-              <Text style={styles.successIcon}>✓</Text>
+              <Ionicons name="checkmark-circle" size={18} color="#047857" />
               <Text style={styles.successText}>{successMessage}</Text>
             </View>
           ) : null}
 
           {errorMessage ? (
             <View style={styles.errorBanner}>
-              <Text style={styles.errorIcon}>⚠️</Text>
+              <Ionicons name="alert-circle-outline" size={18} color="#DC2626" />
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           ) : null}

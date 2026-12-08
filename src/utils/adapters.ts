@@ -125,6 +125,7 @@ export function dbRequestToRequestItem(db: DbRequestWithOwner): RequestItem {
     urgency: 'Needed',
     budget: formatBudget(db.budget),
     rawBudget: db.budget,
+    neededFor: db.needed_for,
     hostel: db.hostel,
     description: db.description,
     icon: getCategoryIcon(db.category),

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, ScrollView } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 
@@ -33,7 +34,7 @@ export default function AboutScreen() {
         {/* Brand Header */}
         <View style={styles.brandContainer}>
           <View style={styles.logoBadge}>
-            <Text style={styles.logoIcon}>🏛️</Text>
+            <Ionicons name="business-outline" size={32} color={Colors.light.primary} />
           </View>
           <Text style={styles.brandTitle}>CampusShare</Text>
           <Text style={styles.versionBadge}>Version {appVersion}</Text>
@@ -54,8 +55,8 @@ export default function AboutScreen() {
         {/* Student Project Acknowledgment */}
         <View style={styles.card}>
           <View style={styles.rowHeader}>
-            <Text style={styles.sectionIcon}>🎓</Text>
-            <Text style={styles.cardHeading}>Student Project</Text>
+            <Ionicons name="school-outline" size={18} color={Colors.light.primary} />
+            <Text style={[styles.cardHeading, { marginBottom: 0 }]}>Student Project</Text>
           </View>
           <Text style={styles.cardText}>
             CampusShare is an independent student-built initiative created to foster resource sharing, sustainability, and mutual assistance across NIT Kurukshetra.

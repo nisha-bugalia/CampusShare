@@ -104,6 +104,7 @@ export interface ConversationDetails {
   title: string | null;
   itemStatus?: string | null;
   itemType?: string | null;
+  otherUserLastReadAt: string | null;
   otherUser: {
     id: string;
     name: string;
@@ -141,6 +142,7 @@ export async function fetchConversationDetails(
       .from('conversation_members')
       .select(`
         user_id,
+        last_read_at,
         profiles (id, name, branch, hostel, avatar_url)
       `)
       .eq('conversation_id', conversationId);
@@ -150,8 +152,10 @@ export async function fetchConversationDetails(
     }
 
     let otherUser = null;
+    let otherUserLastReadAt: string | null = null;
     if (members && members.length > 0) {
       const otherMember = members.find((m) => m.user_id !== currentUserId) || members[0];
+      otherUserLastReadAt = otherMember.last_read_at ?? null;
       if (otherMember && otherMember.profiles) {
         const p = Array.isArray(otherMember.profiles)
           ? otherMember.profiles[0]
@@ -196,6 +200,7 @@ export async function fetchConversationDetails(
         title,
         itemStatus,
         itemType,
+        otherUserLastReadAt,
         otherUser,
       },
       error: null,
@@ -309,6 +314,65 @@ export function unsubscribeFromMessages(
   channel: import('@supabase/supabase-js').RealtimeChannel
 ): void {
   supabase.removeChannel(channel);
+}
+
+/**
+ * Fetches one member's last-read timestamp for a conversation.
+ */
+export async function fetchConversationMemberLastReadAt(
+  conversationId: string,
+  userId: string
+): Promise<{ data: string | null; error: Error | null }> {
+  try {
+    const { data, error } = await supabase
+      .from('conversation_members')
+      .select('last_read_at')
+      .eq('conversation_id', conversationId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error) {
+      return { data: null, error: new Error(error.message) };
+    }
+
+    return { data: data?.last_read_at ?? null, error: null };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to fetch conversation read state';
+    return { data: null, error: new Error(msg) };
+  }
+}
+
+/**
+ * Subscribes to member read-state changes for a conversation.
+ */
+export function subscribeToConversationReadState(
+  conversationId: string,
+  onReadStateChange: (state: { userId: string; lastReadAt: string | null }) => void,
+  onStatusChange?: (status: string) => void
+): import('@supabase/supabase-js').RealtimeChannel {
+  return supabase
+    .channel(`conversation-read-state:${conversationId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'conversation_members',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      (payload) => {
+        const member = payload.new as { user_id?: string; last_read_at?: string | null };
+        if (member.user_id) {
+          onReadStateChange({
+            userId: member.user_id,
+            lastReadAt: member.last_read_at ?? null,
+          });
+        }
+      }
+    )
+    .subscribe((status) => {
+      onStatusChange?.(status);
+    });
 }
 
 /**

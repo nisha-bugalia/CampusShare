@@ -31,7 +31,8 @@
       "expo-web-browser",
       "expo-image-picker",
       "expo-notifications",
-      "expo-image"
+      "expo-image",
+      "@react-native-vector-icons/ionicons"
     ],
     "extra": {
       "router": {},

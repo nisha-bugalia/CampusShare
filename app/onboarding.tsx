@@ -14,6 +14,7 @@ import {
   Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../src/constants/colors';
 import { Spacing, BorderRadius } from '../src/constants/layout';
 import { useAuth } from '../src/context/AuthContext';
@@ -128,7 +129,7 @@ export default function OnboardingScreen() {
           {/* ── Brand & Welcome Header ── */}
           <View style={styles.brandHeader}>
             <View style={styles.logoBadge}>
-              <Text style={styles.logoIcon}>🏛️</Text>
+              <Ionicons name="business-outline" size={32} color={Colors.light.primary} />
             </View>
             <Text style={styles.heading}>Complete Your Profile</Text>
             <Text style={styles.subheading}>
@@ -156,7 +157,7 @@ export default function OnboardingScreen() {
                     {displayName}
                   </Text>
                   <View style={styles.verifiedBadge}>
-                    <Text style={styles.verifiedBadgeText}>✓</Text>
+                    <Ionicons name="checkmark" size={11} color="#FFFFFF" />
                   </View>
                 </View>
                 <Text style={styles.accountEmail} numberOfLines={1}>
@@ -166,7 +167,12 @@ export default function OnboardingScreen() {
             </View>
 
             <View style={styles.readOnlyNote}>
-              <Text style={styles.readOnlyIcon}>🔒</Text>
+              <Ionicons
+                name="lock-closed-outline"
+                size={14}
+                color={Colors.light.textMuted}
+                style={styles.readOnlyIcon}
+              />
               <Text style={styles.readOnlyText}>
                 Verified via official NIT Kurukshetra Google Account
               </Text>
@@ -183,7 +189,12 @@ export default function OnboardingScreen() {
             {/* Error Banner */}
             {(errorMessage || profileError) && (
               <View style={styles.errorBox}>
-                <Text style={styles.errorIcon}>⚠️</Text>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color="#DC2626"
+                  style={styles.errorIcon}
+                />
                 <Text style={styles.errorText}>{errorMessage || profileError}</Text>
               </View>
             )}
@@ -202,7 +213,12 @@ export default function OnboardingScreen() {
                 activeOpacity={0.7}
               >
                 <View style={styles.selectButtonLeft}>
-                  <Text style={styles.fieldIcon}>🎓</Text>
+                  <Ionicons
+                    name="school-outline"
+                    size={18}
+                    color={Colors.light.textMuted}
+                    style={styles.fieldIcon}
+                  />
                   <Text
                     style={[
                       styles.selectButtonText,
@@ -213,7 +229,7 @@ export default function OnboardingScreen() {
                     {selectedBranch || 'Select your branch...'}
                   </Text>
                 </View>
-                <Text style={styles.selectChevron}>▼</Text>
+                <Ionicons name="chevron-down" size={16} color={Colors.light.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -231,7 +247,12 @@ export default function OnboardingScreen() {
                 activeOpacity={0.7}
               >
                 <View style={styles.selectButtonLeft}>
-                  <Text style={styles.fieldIcon}>🏠</Text>
+                  <Ionicons
+                    name="location-outline"
+                    size={18}
+                    color={Colors.light.textMuted}
+                    style={styles.fieldIcon}
+                  />
                   <Text
                     style={[
                       styles.selectButtonText,
@@ -300,7 +321,7 @@ export default function OnboardingScreen() {
                 onPress={() => setBranchModalVisible(false)}
                 style={styles.modalCloseButton}
               >
-                <Text style={styles.modalCloseText}>✕</Text>
+                <Ionicons name="close" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
 
@@ -333,7 +354,7 @@ export default function OnboardingScreen() {
                     </Text>
                     {isSelected && (
                       <View style={styles.checkCircle}>
-                        <Text style={styles.checkText}>✓</Text>
+                        <Ionicons name="checkmark" size={14} color="#FFFFFF" />
                       </View>
                     )}
                   </TouchableOpacity>
@@ -362,7 +383,7 @@ export default function OnboardingScreen() {
                 onPress={() => setHostelModalVisible(false)}
                 style={styles.modalCloseButton}
               >
-                <Text style={styles.modalCloseText}>✕</Text>
+                <Ionicons name="close" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
 
@@ -395,7 +416,7 @@ export default function OnboardingScreen() {
                     </Text>
                     {isSelected && (
                       <View style={styles.checkCircle}>
-                        <Text style={styles.checkText}>✓</Text>
+                        <Ionicons name="checkmark" size={14} color="#FFFFFF" />
                       </View>
                     )}
                   </TouchableOpacity>

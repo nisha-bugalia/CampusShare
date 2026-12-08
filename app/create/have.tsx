@@ -16,6 +16,7 @@ import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { ListingCategory, ItemMode, RentalUnit } from '../../src/types/listing';
@@ -158,8 +159,8 @@ export default function CreateHaveScreen() {
       'Item Photo',
       'Choose how you want to add a photo for this listing.',
       [
-        { text: 'Take Photo 📸', onPress: handleTakePhoto },
-        { text: 'Choose from Gallery 🖼️', onPress: handlePickFromGallery },
+        { text: 'Take Photo', onPress: handleTakePhoto },
+        { text: 'Choose from Gallery', onPress: handlePickFromGallery },
         { text: 'Cancel', style: 'cancel' },
       ]
     );
@@ -401,7 +402,7 @@ export default function CreateHaveScreen() {
           <View style={styles.fieldGroup}>
             <View style={styles.modeRow}>
               <ModeCard
-                icon="🔁"
+                icon="repeat-outline"
                 label="Rent"
                 sublabel="Lend temporarily"
                 selected={mode === 'RENT'}
@@ -412,7 +413,7 @@ export default function CreateHaveScreen() {
                 }}
               />
               <ModeCard
-                icon="🏷️"
+                icon="pricetag-outline"
                 label="Sell"
                 sublabel="Transfer ownership"
                 selected={mode === 'SELL'}
@@ -423,7 +424,7 @@ export default function CreateHaveScreen() {
                 }}
               />
               <ModeCard
-                icon="🎁"
+                icon="gift-outline"
                 label="Give Away"
                 sublabel="It's free!"
                 selected={mode === 'FREE'}
@@ -557,14 +558,21 @@ export default function CreateHaveScreen() {
                 onPress={() => setSelectedHostels([])}
                 activeOpacity={0.75}
               >
-                <Text
-                  style={[
-                    styles.chipText,
-                    selectedHostels.length === 0 && styles.chipTextSelected,
-                  ]}
-                >
-                  🌐 Everyone
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <Ionicons
+                    name="globe-outline"
+                    size={13}
+                    color={selectedHostels.length === 0 ? Colors.light.primary : '#475569'}
+                  />
+                  <Text
+                    style={[
+                      styles.chipText,
+                      selectedHostels.length === 0 && styles.chipTextSelected,
+                    ]}
+                  >
+                    Everyone
+                  </Text>
+                </View>
               </TouchableOpacity>
 
               {/* Hostels options */}
@@ -613,14 +621,20 @@ export default function CreateHaveScreen() {
                     onPress={handlePhotoActionSheet}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.previewActionText}>🔄 Change Photo</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="refresh-outline" size={15} color="#334155" />
+                      <Text style={styles.previewActionText}>Change Photo</Text>
+                    </View>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.previewActionBtn, styles.previewDeleteBtn]}
                     onPress={handleRemovePhoto}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.previewDeleteText}>🗑️ Remove</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="trash-outline" size={15} color="#DC2626" />
+                      <Text style={styles.previewDeleteText}>Remove</Text>
+                    </View>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -631,7 +645,12 @@ export default function CreateHaveScreen() {
                   onPress={handleTakePhoto}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.photoActionIcon}>📸</Text>
+                  <Ionicons
+                    name="camera-outline"
+                    size={26}
+                    color={Colors.light.primary}
+                    style={styles.photoActionIcon}
+                  />
                   <Text style={styles.photoActionTitle}>Take Photo</Text>
                   <Text style={styles.photoActionSub}>Use camera</Text>
                 </TouchableOpacity>
@@ -641,7 +660,12 @@ export default function CreateHaveScreen() {
                   onPress={handlePickFromGallery}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.photoActionIcon}>🖼️</Text>
+                  <Ionicons
+                    name="images-outline"
+                    size={26}
+                    color={Colors.light.primary}
+                    style={styles.photoActionIcon}
+                  />
                   <Text style={styles.photoActionTitle}>Choose Gallery</Text>
                   <Text style={styles.photoActionSub}>Select existing</Text>
                 </TouchableOpacity>
@@ -670,7 +694,10 @@ export default function CreateHaveScreen() {
                 <Text style={styles.submitButtonText}>Posting Item...</Text>
               </View>
             ) : (
-              <Text style={styles.submitButtonText}>📤  Post Item</Text>
+              <View style={styles.buttonContent}>
+                <Ionicons name="cloud-upload-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>Post Item</Text>
+              </View>
             )}
           </TouchableOpacity>
           <View style={{ height: 32 }} />
@@ -707,20 +734,27 @@ export default function CreateHaveScreen() {
               activeOpacity={0.7}
             >
               <View style={styles.unitModalOptionTextCol}>
-                <Text
-                  style={[
-                    styles.unitModalOptionTitle,
-                    rentalUnit === 'day' && styles.unitModalOptionTitleActive,
-                  ]}
-                >
-                  📅  Day
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons
+                    name="calendar-outline"
+                    size={16}
+                    color={rentalUnit === 'day' ? Colors.light.primary : '#0F172A'}
+                  />
+                  <Text
+                    style={[
+                      styles.unitModalOptionTitle,
+                      rentalUnit === 'day' && styles.unitModalOptionTitleActive,
+                    ]}
+                  >
+                    Day
+                  </Text>
+                </View>
                 <Text style={styles.unitModalOptionDesc}>
                   Standard daily rental (default)
                 </Text>
               </View>
               {rentalUnit === 'day' && (
-                <Text style={styles.unitModalCheckmark}>✓</Text>
+                <Ionicons name="checkmark" size={18} color={Colors.light.primary} />
               )}
             </TouchableOpacity>
 
@@ -736,20 +770,27 @@ export default function CreateHaveScreen() {
               activeOpacity={0.7}
             >
               <View style={styles.unitModalOptionTextCol}>
-                <Text
-                  style={[
-                    styles.unitModalOptionTitle,
-                    rentalUnit === 'hour' && styles.unitModalOptionTitleActive,
-                  ]}
-                >
-                  ⏱️  Hour
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons
+                    name="time-outline"
+                    size={16}
+                    color={rentalUnit === 'hour' ? Colors.light.primary : '#0F172A'}
+                  />
+                  <Text
+                    style={[
+                      styles.unitModalOptionTitle,
+                      rentalUnit === 'hour' && styles.unitModalOptionTitleActive,
+                    ]}
+                  >
+                    Hour
+                  </Text>
+                </View>
                 <Text style={styles.unitModalOptionDesc}>
                   Hourly rental for calculators, gear, cycles
                 </Text>
               </View>
               {rentalUnit === 'hour' && (
-                <Text style={styles.unitModalCheckmark}>✓</Text>
+                <Ionicons name="checkmark" size={18} color={Colors.light.primary} />
               )}
             </TouchableOpacity>
 
@@ -785,7 +826,12 @@ function FieldLabel({ text, required }: { text: string; required?: boolean }) {
 }
 
 function ErrorText({ text }: { text: string }) {
-  return <Text style={styles.errorText}>⚠ {text}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+      <Ionicons name="alert-circle-outline" size={14} color="#DC2626" />
+      <Text style={[styles.errorText, { marginTop: 0 }]}>{text}</Text>
+    </View>
+  );
 }
 
 function ModeCard({
@@ -795,7 +841,7 @@ function ModeCard({
   selected,
   onPress,
 }: {
-  icon: string;
+  icon: IoniconsIconName;
   label: string;
   sublabel: string;
   selected: boolean;
@@ -807,7 +853,12 @@ function ModeCard({
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <Text style={styles.modeCardIcon}>{icon}</Text>
+      <Ionicons
+        name={icon}
+        size={22}
+        color={selected ? Colors.light.primary : '#475569'}
+        style={styles.modeCardIcon}
+      />
       <Text
         style={[styles.modeCardLabel, selected && styles.modeCardLabelSelected]}
       >
@@ -823,7 +874,7 @@ function ModeCard({
       </Text>
       {selected && (
         <View style={styles.modeCardCheck}>
-          <Text style={styles.modeCardCheckText}>✓</Text>
+          <Ionicons name="checkmark" size={11} color="#FFFFFF" />
         </View>
       )}
     </TouchableOpacity>

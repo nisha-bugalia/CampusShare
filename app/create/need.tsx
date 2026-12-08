@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { ListingCategory } from '../../src/types/listing';
@@ -112,8 +113,6 @@ export default function CreateNeedScreen() {
 
     try {
       const numericBudget = budget.trim() ? Number(budget.trim()) : null;
-      const neededFor = duration || 'One-time use';
-
       const { data, error } = await supabase
         .from('requests')
         .insert({
@@ -122,7 +121,7 @@ export default function CreateNeedScreen() {
           category: category as string,
           description: description.trim(),
           budget: numericBudget,
-          needed_for: neededFor,
+          needed_for: duration,
           hostel: hostel as string,
           visibility: selectedHostels.length === 0 ? 'Everyone' : selectedHostels.join(', '),
           visibility_hostels: selectedHostels,
@@ -206,7 +205,7 @@ export default function CreateNeedScreen() {
         >
           {/* Banner */}
           <View style={styles.banner}>
-            <Text style={styles.bannerIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={26} color="#B45309" />
             <View style={styles.bannerTextGroup}>
               <Text style={styles.bannerTitle}>I NEED Something</Text>
               <Text style={styles.bannerSubtitle}>Let other students know what you're looking for.</Text>
@@ -287,7 +286,7 @@ export default function CreateNeedScreen() {
 
           {/* Needed For */}
           <View style={styles.fieldGroup}>
-            <FieldLabel text="Needed For" />
+            <FieldLabel text="Needed For (Optional)" />
             <View style={styles.chipGrid}>
               {DURATIONS.map((d) => {
                 const selected = duration === d;
@@ -334,7 +333,16 @@ export default function CreateNeedScreen() {
                 onPress={() => setSelectedHostels([])}
                 activeOpacity={0.75}
               >
-                <Text style={[styles.chipText, selectedHostels.length === 0 && styles.chipTextSelected]}>🌐 Everyone</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <Ionicons
+                    name="globe-outline"
+                    size={13}
+                    color={selectedHostels.length === 0 ? Colors.light.primary : '#475569'}
+                  />
+                  <Text style={[styles.chipText, selectedHostels.length === 0 && styles.chipTextSelected]}>
+                    Everyone
+                  </Text>
+                </View>
               </TouchableOpacity>
               {/* Hostels multi-select */}
               {NIT_HOSTELS.map((h) => {
@@ -373,7 +381,10 @@ export default function CreateNeedScreen() {
                 <Text style={styles.submitButtonText}>Posting Request...</Text>
               </View>
             ) : (
-              <Text style={styles.submitButtonText}>📢  Post Request</Text>
+              <View style={styles.buttonContent}>
+                <Ionicons name="megaphone-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>Post Request</Text>
+              </View>
             )}
           </TouchableOpacity>
 
@@ -404,7 +415,12 @@ function FieldLabel({ text, required }: { text: string; required?: boolean }) {
 }
 
 function ErrorText({ text }: { text: string }) {
-  return <Text style={styles.errorText}>⚠ {text}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+      <Ionicons name="alert-circle-outline" size={14} color="#DC2626" />
+      <Text style={[styles.errorText, { marginTop: 0 }]}>{text}</Text>
+    </View>
+  );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────

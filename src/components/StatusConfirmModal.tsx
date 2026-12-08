@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TouchableWithoutFeedback,
 } from 'react-native';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Colors } from '../constants/colors';
 import { BorderRadius, Spacing } from '../constants/layout';
 
@@ -18,7 +19,7 @@ export interface StatusConfirmModalProps {
   confirmLabel: string;
   confirmColor?: string;
   cancelLabel?: string;
-  icon?: string;
+  icon?: IoniconsIconName;
   isLoading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -49,7 +50,7 @@ export default function StatusConfirmModal({
             <View style={styles.card}>
               {icon && (
                 <View style={[styles.iconCircle, { backgroundColor: `${confirmColor}15` }]}>
-                  <Text style={styles.iconText}>{icon}</Text>
+                  <Ionicons name={icon} size={26} color={confirmColor} />
                 </View>
               )}
 

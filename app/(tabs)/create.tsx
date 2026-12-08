@@ -7,6 +7,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 
@@ -30,7 +31,7 @@ export default function CreateScreen() {
           onPress={() => router.push('/create/have')}
         >
           <View style={styles.cardIconWrapper}>
-            <Text style={styles.cardIcon}>📦</Text>
+            <Ionicons name="cube-outline" size={26} color={Colors.light.primary} />
           </View>
           <View style={styles.cardBody}>
             <View style={styles.cardLabelRow}>
@@ -43,7 +44,12 @@ export default function CreateScreen() {
               I want to lend, rent, sell, or give away an item to another student.
             </Text>
           </View>
-          <Text style={styles.cardArrow}>→</Text>
+          <Ionicons
+            name="arrow-forward"
+            size={18}
+            color={Colors.light.textMuted}
+            style={styles.cardArrow}
+          />
         </TouchableOpacity>
 
         {/* I NEED card */}
@@ -53,7 +59,7 @@ export default function CreateScreen() {
           onPress={() => router.push('/create/need')}
         >
           <View style={styles.cardIconWrapper}>
-            <Text style={styles.cardIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={26} color="#B45309" />
           </View>
           <View style={styles.cardBody}>
             <View style={styles.cardLabelRow}>
@@ -66,7 +72,12 @@ export default function CreateScreen() {
               I'm looking for an item from another student on campus.
             </Text>
           </View>
-          <Text style={styles.cardArrow}>→</Text>
+          <Ionicons
+            name="arrow-forward"
+            size={18}
+            color={Colors.light.textMuted}
+            style={styles.cardArrow}
+          />
         </TouchableOpacity>
       </View>
 
@@ -186,8 +197,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   cardArrow: {
-    fontSize: 18,
-    color: Colors.light.textMuted,
     marginLeft: 8,
   },
 

@@ -13,6 +13,7 @@ import {
   Platform,
   Keyboard,
 } from 'react-native';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { submitReport } from '../services/safetyService';
 import { ReportReason, ReportTargetType } from '../types/safety';
 import { Colors } from '../constants/colors';
@@ -26,23 +27,23 @@ interface ReportModalProps {
   onClose: () => void;
 }
 
-const USER_REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: 'harassment', label: '😡 Harassment' },
-  { value: 'scam_fraud', label: '💸 Scam / Fraud' },
-  { value: 'spam', label: '🚫 Spam' },
-  { value: 'inappropriate_behaviour', label: '⚠️ Inappropriate Behaviour' },
-  { value: 'impersonation', label: '🎭 Impersonation' },
-  { value: 'other', label: '📝 Other' },
+const USER_REPORT_REASONS: { value: ReportReason; label: string; icon: IoniconsIconName }[] = [
+  { value: 'harassment', label: 'Harassment', icon: 'alert-circle-outline' },
+  { value: 'scam_fraud', label: 'Scam / Fraud', icon: 'cash-outline' },
+  { value: 'spam', label: 'Spam', icon: 'ban-outline' },
+  { value: 'inappropriate_behaviour', label: 'Inappropriate Behaviour', icon: 'warning-outline' },
+  { value: 'impersonation', label: 'Impersonation', icon: 'person-outline' },
+  { value: 'other', label: 'Other', icon: 'document-text-outline' },
 ];
 
-const CONTENT_REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: 'scam_fraud', label: '💸 Scam / Fraud' },
-  { value: 'misleading_information', label: '⚠️ Misleading Information' },
-  { value: 'prohibited_item', label: '🚫 Prohibited Item' },
-  { value: 'suspicious_listing', label: '🕵️ Suspicious Activity' },
-  { value: 'inappropriate_content', label: '🔞 Inappropriate Content' },
-  { value: 'spam_duplicate', label: '🔁 Spam / Duplicate' },
-  { value: 'other', label: '📝 Other' },
+const CONTENT_REPORT_REASONS: { value: ReportReason; label: string; icon: IoniconsIconName }[] = [
+  { value: 'scam_fraud', label: 'Scam / Fraud', icon: 'cash-outline' },
+  { value: 'misleading_information', label: 'Misleading Information', icon: 'warning-outline' },
+  { value: 'prohibited_item', label: 'Prohibited Item', icon: 'ban-outline' },
+  { value: 'suspicious_listing', label: 'Suspicious Activity', icon: 'eye-off-outline' },
+  { value: 'inappropriate_content', label: 'Inappropriate Content', icon: 'alert-outline' },
+  { value: 'spam_duplicate', label: 'Spam / Duplicate', icon: 'copy-outline' },
+  { value: 'other', label: 'Other', icon: 'document-text-outline' },
 ];
 
 export default function ReportModal({
@@ -124,7 +125,7 @@ export default function ReportModal({
           <View style={styles.header}>
             <Text style={styles.title}>Report {targetLabel ?? targetType}</Text>
             <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
-              <Text style={styles.closeIcon}>✕</Text>
+              <Ionicons name="close" size={20} color="#64748B" />
             </TouchableOpacity>
           </View>
 
@@ -150,9 +151,16 @@ export default function ReportModal({
                 onPress={() => setSelectedReason(r.value)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.reasonLabel}>{r.label}</Text>
+                <View style={styles.reasonLeft}>
+                  <Ionicons
+                    name={r.icon}
+                    size={18}
+                    color={selectedReason === r.value ? Colors.light.primary : '#64748B'}
+                  />
+                  <Text style={styles.reasonLabel}>{r.label}</Text>
+                </View>
                 {selectedReason === r.value && (
-                  <Text style={styles.checkmark}>✓</Text>
+                  <Ionicons name="checkmark" size={18} color={Colors.light.primary} />
                 )}
               </TouchableOpacity>
             ))}
@@ -261,6 +269,11 @@ const styles = StyleSheet.create({
   reasonRowSelected: {
     borderColor: Colors.light.primary,
     backgroundColor: '#EEF2FF',
+  },
+  reasonLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   reasonLabel: {
     fontSize: 14,

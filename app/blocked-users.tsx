@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../src/constants/colors';
 import { Spacing, BorderRadius } from '../src/constants/layout';
 import { fetchBlockedUsers, unblockUser } from '../src/services/safetyService';
@@ -119,7 +120,12 @@ export default function BlockedUsersScreen() {
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Text style={styles.emptyIcon}>🛡️</Text>
+      <Ionicons
+        name="shield-checkmark-outline"
+        size={48}
+        color={Colors.light.textMuted}
+        style={styles.emptyIcon}
+      />
       <Text style={styles.emptyTitle}>No Blocked Users</Text>
       <Text style={styles.emptySubtitle}>
         When you block someone, they won't be able to message you or see your posts in the campus feed.
@@ -136,7 +142,7 @@ export default function BlockedUsersScreen() {
           onPress={() => router.back()}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <Ionicons name="arrow-back" size={22} color={Colors.light.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Blocked Users</Text>
         <View style={styles.headerPlaceholder} />
@@ -281,7 +287,6 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   emptyIcon: {
-    fontSize: 48,
     marginBottom: Spacing.md,
   },
   emptyTitle: {

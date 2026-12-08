@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { ListingCategory } from '../../src/types/listing';
@@ -147,8 +148,6 @@ export default function EditNeedScreen() {
 
     try {
       const numericBudget = budget.trim() ? Number(budget.trim()) : null;
-      const neededFor = duration || 'One-time use';
-
       const { error } = await supabase
         .from('requests')
         .update({
@@ -156,7 +155,7 @@ export default function EditNeedScreen() {
           category: category as string,
           description: description.trim(),
           budget: numericBudget,
-          needed_for: neededFor,
+          needed_for: duration,
           hostel: hostel as string,
           visibility: selectedHostels.length === 0 ? 'Everyone' : selectedHostels.join(', '),
           visibility_hostels: selectedHostels,
@@ -320,7 +319,7 @@ export default function EditNeedScreen() {
 
           {/* Needed For */}
           <View style={styles.fieldGroup}>
-            <FieldLabel text="Needed For" />
+            <FieldLabel text="Needed For (Optional)" />
             <View style={styles.chipGrid}>
               {DURATIONS.map((d) => {
                 const selected = duration === d;
@@ -376,7 +375,16 @@ export default function EditNeedScreen() {
                 onPress={() => setSelectedHostels([])}
                 activeOpacity={0.75}
               >
-                <Text style={[styles.chipText, selectedHostels.length === 0 && styles.chipTextSelected]}>🌐 Everyone</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <Ionicons
+                    name="globe-outline"
+                    size={13}
+                    color={selectedHostels.length === 0 ? Colors.light.primary : '#475569'}
+                  />
+                  <Text style={[styles.chipText, selectedHostels.length === 0 && styles.chipTextSelected]}>
+                    Everyone
+                  </Text>
+                </View>
               </TouchableOpacity>
               {NIT_HOSTELS.map((h) => {
                 const isSelected = selectedHostels.includes(h);
@@ -415,7 +423,10 @@ export default function EditNeedScreen() {
                 <Text style={styles.submitButtonText}>Saving Changes...</Text>
               </View>
             ) : (
-              <Text style={styles.submitButtonText}>💾  Save Changes</Text>
+              <View style={styles.buttonContent}>
+                <Ionicons name="save-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>Save Changes</Text>
+              </View>
             )}
           </TouchableOpacity>
 
@@ -446,7 +457,12 @@ function FieldLabel({ text, required }: { text: string; required?: boolean }) {
 }
 
 function ErrorText({ text }: { text: string }) {
-  return <Text style={styles.errorText}>⚠ {text}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+      <Ionicons name="alert-circle-outline" size={14} color="#DC2626" />
+      <Text style={[styles.errorText, { marginTop: 0 }]}>{text}</Text>
+    </View>
+  );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────

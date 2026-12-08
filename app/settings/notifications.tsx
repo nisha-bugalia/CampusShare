@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
@@ -24,7 +25,7 @@ import type {
 
 interface NotificationOption {
   key: NotificationPreferenceKey;
-  icon: string;
+  icon: IoniconsIconName;
   title: string;
   subtitle: string;
 }
@@ -32,19 +33,19 @@ interface NotificationOption {
 const NOTIFICATION_OPTIONS: NotificationOption[] = [
   {
     key: 'chat_notifications',
-    icon: '💬',
+    icon: 'chatbubble-ellipses-outline',
     title: 'Messages',
     subtitle: 'Receive push alerts for new marketplace chat messages',
   },
   {
     key: 'listing_notifications',
-    icon: '🛍️',
+    icon: 'bag-outline',
     title: 'New Listings',
     subtitle: 'Receive push alerts when someone posts an item (I HAVE)',
   },
   {
     key: 'request_notifications',
-    icon: '🙋',
+    icon: 'hand-left-outline',
     title: 'New Requests',
     subtitle: 'Receive push alerts when someone posts a request (I NEED)',
   },
@@ -149,7 +150,7 @@ export default function NotificationsSettingsScreen() {
                 <View style={styles.row}>
                   <View style={styles.rowLeft}>
                     <View style={styles.iconContainer}>
-                      <Text style={styles.icon}>{option.icon}</Text>
+                      <Ionicons name={option.icon} size={20} color={Colors.light.primary} />
                     </View>
                     <View style={styles.textContainer}>
                       <Text style={styles.rowTitle}>{option.title}</Text>
@@ -175,7 +176,12 @@ export default function NotificationsSettingsScreen() {
         </View>
 
         <View style={styles.infoCard}>
-          <Text style={styles.infoIcon}>ℹ️</Text>
+          <Ionicons
+            name="information-circle-outline"
+            size={18}
+            color={Colors.light.primary}
+            style={{ marginTop: 1 }}
+          />
           <Text style={styles.infoText}>
             Turn off any category above to stop push alerts for it. You will still see all
             messages, listings, and requests inside CampusShare whenever you open the app.

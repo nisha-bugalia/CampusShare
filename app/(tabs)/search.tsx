@@ -9,6 +9,7 @@ import {
   FlatList,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { Listing, RequestItem, ListingCategory } from '../../src/types/listing';
@@ -16,6 +17,7 @@ import { NIT_HOSTELS, NITHostel } from '../../src/constants/campus';
 import { useMarketplace } from '../../src/context/MarketplaceContext';
 import ListingCard from '../../src/components/ListingCard';
 import RequestCard from '../../src/components/RequestCard';
+import { getCategoryIoniconName } from '../../src/utils/categoryIcons';
 
 // ─── Filter Types & Options ──────────────────────────────────────────────────
 
@@ -50,21 +52,11 @@ const MODE_OPTIONS: { label: ModeFilterType; value: ModeFilterType }[] = [
   { label: 'Give Away', value: 'Give Away' },
 ];
 
-const CATEGORY_ICONS: Record<CategoryFilterType, string> = {
-  All: '🏷️',
-  Books: '📚',
-  Electronics: '📱',
-  Clothing: '👕',
-  'Lab Equipment': '🥼',
-  Sports: '⚽',
-  Other: '📦',
-};
-
-const MODE_ICONS: Record<ModeFilterType, string> = {
-  All: '✨',
-  Rent: '🤝',
-  Sell: '🏷️',
-  'Give Away': '🎁',
+const MODE_ICONS: Record<ModeFilterType, IoniconsIconName> = {
+  All: 'apps-outline',
+  Rent: 'repeat-outline',
+  Sell: 'pricetag-outline',
+  'Give Away': 'gift-outline',
 };
 
 // ─── Search Result Item Type ─────────────────────────────────────────────────
@@ -222,7 +214,12 @@ export default function SearchScreen() {
         {/* Search Bar */}
         <View style={styles.searchBarWrapper}>
           <View style={styles.searchInputContainer}>
-            <Text style={styles.searchIcon}>🔍</Text>
+            <Ionicons
+              name="search-outline"
+              size={18}
+              color={Colors.light.textMuted}
+              style={styles.searchIcon}
+            />
             <TextInput
               style={styles.searchInput}
               placeholder="Search by item name or title..."
@@ -240,7 +237,7 @@ export default function SearchScreen() {
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 activeOpacity={0.7}
               >
-                <Text style={styles.clearSearchIcon}>✕</Text>
+                <Ionicons name="close" size={12} color="#334155" />
               </TouchableOpacity>
             )}
           </View>
@@ -286,7 +283,12 @@ export default function SearchScreen() {
                     onPress={() => setSelectedCategory(cat)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.chipIcon}>{CATEGORY_ICONS[cat]}</Text>
+                    <Ionicons
+                      name={getCategoryIoniconName(cat)}
+                      size={13}
+                      color={isSelected ? Colors.light.primary : Colors.light.textMuted}
+                      style={styles.chipIcon}
+                    />
                     <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
                       {cat}
                     </Text>
@@ -313,7 +315,12 @@ export default function SearchScreen() {
                     onPress={() => setSelectedHostel(h)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.chipIcon}>🏢</Text>
+                    <Ionicons
+                      name="business-outline"
+                      size={13}
+                      color={isSelected ? Colors.light.primary : Colors.light.textMuted}
+                      style={styles.chipIcon}
+                    />
                     <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
                       {h}
                     </Text>
@@ -341,7 +348,12 @@ export default function SearchScreen() {
                       onPress={() => setSelectedMode(m.value)}
                       activeOpacity={0.7}
                     >
-                      <Text style={styles.chipIcon}>{MODE_ICONS[m.value]}</Text>
+                      <Ionicons
+                        name={MODE_ICONS[m.value]}
+                        size={13}
+                        color={isSelected ? Colors.light.primary : Colors.light.textMuted}
+                        style={styles.chipIcon}
+                      />
                       <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
                         {m.label}
                       </Text>
@@ -386,7 +398,12 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>🔍</Text>
+            <Ionicons
+              name="search-outline"
+              size={44}
+              color={Colors.light.textMuted}
+              style={styles.emptyIcon}
+            />
             <Text style={styles.emptyTitle}>{getEmptyStateTitle()}</Text>
             <Text style={styles.emptySubtitle}>{getEmptyStateSubtitle()}</Text>
             {isFiltered && (
@@ -431,7 +448,6 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   searchIcon: {
-    fontSize: 16,
     marginRight: 8,
   },
   searchInput: {
@@ -523,8 +539,7 @@ const styles = StyleSheet.create({
     borderColor: '#93C5FD',
   },
   chipIcon: {
-    fontSize: 11,
-    marginRight: 4,
+    marginRight: 5,
   },
   chipText: {
     fontSize: 12,
@@ -570,7 +585,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   emptyIcon: {
-    fontSize: 44,
     marginBottom: 12,
   },
   emptyTitle: {

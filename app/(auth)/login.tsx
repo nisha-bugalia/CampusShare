@@ -9,6 +9,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
@@ -52,13 +53,18 @@ export default function LoginScreen() {
         {/* ── Brand Header ── */}
         <View style={styles.brandContainer}>
           <View style={styles.logoBadge}>
-            <Text style={styles.logoIcon}>🏛️</Text>
+            <Ionicons name="business-outline" size={32} color={Colors.light.primary} />
           </View>
           <Text style={styles.brandTitle}>CampusShare</Text>
           <Text style={styles.brandSubtitle}>Your campus marketplace</Text>
 
           <View style={styles.campusPill}>
-            <Text style={styles.campusPillIcon}>🎓</Text>
+            <Ionicons
+              name="school-outline"
+              size={14}
+              color={Colors.light.primary}
+              style={styles.campusPillIcon}
+            />
             <Text style={styles.campusPillText}>NIT Kurukshetra Exclusive</Text>
           </View>
         </View>
@@ -73,7 +79,12 @@ export default function LoginScreen() {
 
           {/* Institutional Account Notice */}
           <View style={styles.noticeBox}>
-            <Text style={styles.noticeIcon}>ℹ️</Text>
+            <Ionicons
+              name="information-circle-outline"
+              size={18}
+              color={Colors.light.primary}
+              style={styles.noticeIcon}
+            />
             <Text style={styles.noticeText}>
               Use your <Text style={styles.noticeHighlight}>@nitkkr.ac.in</Text> Google account
             </Text>
@@ -81,7 +92,12 @@ export default function LoginScreen() {
 
           {error && (
             <View style={styles.errorBox}>
-              <Text style={styles.errorIcon}>⚠️</Text>
+              <Ionicons
+                name="alert-circle-outline"
+                size={18}
+                color="#DC2626"
+                style={styles.errorIcon}
+              />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}

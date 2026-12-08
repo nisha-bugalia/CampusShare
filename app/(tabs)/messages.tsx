@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { BorderRadius, Spacing } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
@@ -113,7 +114,12 @@ function ConversationCard({ item, currentUserId, isBlocked, onPress }: Conversat
           </View>
         </View>
         {subjectTitle ? (
-          <Text style={styles.subjectText} numberOfLines={1}>📌 {subjectTitle}</Text>
+          <View style={styles.subjectRow}>
+            <Ionicons name="pricetag-outline" size={12} color={Colors.light.secondary} />
+            <Text style={styles.subjectText} numberOfLines={1}>
+              {subjectTitle}
+            </Text>
+          </View>
         ) : null}
         <Text
           style={[
@@ -213,7 +219,7 @@ export default function MessagesScreen() {
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
       <View style={styles.emptyIconCircle}>
-        <Text style={styles.emptyIcon}>💬</Text>
+        <Ionicons name="chatbubbles-outline" size={36} color={Colors.light.primary} />
       </View>
       <Text style={styles.emptyTitle}>No conversations yet</Text>
       <Text style={styles.emptySubtitle}>
@@ -225,7 +231,7 @@ export default function MessagesScreen() {
   const renderError = () => (
     <View style={styles.emptyContainer}>
       <View style={[styles.emptyIconCircle, styles.errorIconCircle]}>
-        <Text style={styles.emptyIcon}>⚠️</Text>
+        <Ionicons name="alert-circle-outline" size={36} color="#D97706" />
       </View>
       <Text style={styles.emptyTitle}>Could not load messages</Text>
       <Text style={styles.emptySubtitle}>{errorMessage}</Text>
@@ -416,7 +422,13 @@ const styles = StyleSheet.create({
     color: Colors.light.primary,
     fontWeight: '700',
   },
+  subjectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   subjectText: {
+    flex: 1,
     fontSize: 12,
     color: Colors.light.secondary,
     fontWeight: '600',

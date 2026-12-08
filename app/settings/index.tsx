@@ -9,12 +9,14 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
 
 interface SettingRowProps {
-  icon: string;
+  icon: IoniconsIconName;
+  iconColor?: string;
   iconBg?: string;
   title: string;
   subtitle?: string;
@@ -24,6 +26,7 @@ interface SettingRowProps {
 
 function SettingRow({
   icon,
+  iconColor = Colors.light.primary,
   iconBg = '#EFF6FF',
   title,
   subtitle,
@@ -38,7 +41,11 @@ function SettingRow({
     >
       <View style={styles.actionRowLeft}>
         <View style={[styles.actionIconContainer, { backgroundColor: iconBg }]}>
-          <Text style={styles.actionIcon}>{icon}</Text>
+          <Ionicons
+            name={icon}
+            size={18}
+            color={isDestructive ? Colors.light.error : iconColor}
+          />
         </View>
         <View style={styles.textColumn}>
           <Text
@@ -52,14 +59,11 @@ function SettingRow({
           {subtitle ? <Text style={styles.actionRowSubtitle}>{subtitle}</Text> : null}
         </View>
       </View>
-      <Text
-        style={[
-          styles.actionChevron,
-          isDestructive && { color: Colors.light.error },
-        ]}
-      >
-        ›
-      </Text>
+      <Ionicons
+        name="chevron-forward"
+        size={18}
+        color={isDestructive ? Colors.light.error : '#94A3B8'}
+      />
     </TouchableOpacity>
   );
 }
@@ -113,14 +117,15 @@ export default function SettingsScreen() {
         <Text style={styles.sectionTitle}>Settings</Text>
         <View style={styles.card}>
           <SettingRow
-            icon="🔔"
+            icon="notifications-outline"
             title="Notifications"
-            subtitle="Chat notifications"
+            subtitle="Messages, listings & requests"
             onPress={() => router.push('/settings/notifications')}
           />
           <View style={styles.actionDivider} />
           <SettingRow
-            icon="🚫"
+            icon="ban-outline"
+            iconColor="#DC2626"
             iconBg="#FEF2F2"
             title="Blocked Users"
             subtitle="Manage blocked accounts"
@@ -128,7 +133,7 @@ export default function SettingsScreen() {
           />
           <View style={styles.actionDivider} />
           <SettingRow
-            icon="🔒"
+            icon="lock-closed-outline"
             title="Privacy"
             subtitle="Data usage & visibility rules"
             onPress={() => router.push('/settings/privacy')}
@@ -139,7 +144,8 @@ export default function SettingsScreen() {
         <Text style={styles.sectionTitle}>Help & Support</Text>
         <View style={styles.card}>
           <SettingRow
-            icon="🆘"
+            icon="help-buoy-outline"
+            iconColor="#B45309"
             iconBg="#FEF3C7"
             title="Help & Feedback"
             subtitle="Report a problem or share feedback"
@@ -147,7 +153,7 @@ export default function SettingsScreen() {
           />
           <View style={styles.actionDivider} />
           <SettingRow
-            icon="ℹ️"
+            icon="information-circle-outline"
             title="About CampusShare"
             subtitle="Version and project information"
             onPress={() => router.push('/settings/about')}
@@ -157,7 +163,7 @@ export default function SettingsScreen() {
         {/* ── 3. Account Actions ── */}
         <View style={styles.card}>
           <SettingRow
-            icon="🚪"
+            icon="log-out-outline"
             iconBg="#FEF2F2"
             title="Log Out"
             subtitle="Sign out of your account"

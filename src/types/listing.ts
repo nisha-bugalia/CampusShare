@@ -1,5 +1,5 @@
 import type { DbListingStatus, RentalUnit } from './databaseListing';
-import type { DbRequestStatus } from './databaseRequest';
+import type { DbRequestDuration, DbRequestStatus } from './databaseRequest';
 
 export type { RentalUnit };
 export type ItemMode = 'RENT' | 'SELL' | 'FREE';
@@ -56,6 +56,7 @@ export interface RequestItem {
   urgency: 'Urgent' | 'Needed' | 'Flexible';
   budget: string;
   rawBudget?: number | null;
+  neededFor?: DbRequestDuration | null;
   hostel: string;
   description: string;
   icon: string;

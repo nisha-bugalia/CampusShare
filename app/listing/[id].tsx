@@ -13,6 +13,7 @@ import {
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { useMarketplace } from '../../src/context/MarketplaceContext';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
@@ -27,6 +28,7 @@ import { BlockStatus } from '../../src/types/safety';
 import ReportModal from '../../src/components/ReportModal';
 import StatusConfirmModal from '../../src/components/StatusConfirmModal';
 import { shareListing } from '../../src/utils/sharePost';
+import { getCategoryIoniconName } from '../../src/utils/categoryIcons';
 
 const CATEGORY_ICONS: Record<string, string> = {
   Books: '📚',
@@ -54,13 +56,18 @@ function formatTimeAgo(dateString?: string): string {
   }
 }
 
-/** Full-width hero image that falls back to the emoji placeholder on load error */
-function ListingImage({ uri, fallbackIcon }: { uri: string; fallbackIcon: string }) {
+/** Full-width hero image that falls back to the category icon placeholder on load error */
+function ListingImage({ uri, category }: { uri: string; category: string }) {
   const [error, setError] = React.useState(false);
   if (error) {
     return (
       <View style={styles.imagePlaceholder}>
-        <Text style={styles.imageIcon}>{fallbackIcon}</Text>
+        <Ionicons
+          name={getCategoryIoniconName(category)}
+          size={44}
+          color={Colors.light.primary}
+          style={styles.imageIcon}
+        />
         <Text style={styles.imageLabel}>PHOTO</Text>
       </View>
     );
@@ -98,7 +105,7 @@ export default function ListingDetailScreen() {
     message: string;
     confirmLabel: string;
     confirmColor?: string;
-    icon?: string;
+    icon?: IoniconsIconName;
     targetStatus: DbListingStatus;
   }>({
     visible: false,
@@ -261,11 +268,16 @@ export default function ListingDetailScreen() {
     );
   }
 
-  if (!listing) {
+    if (!listing) {
     return (
       <SafeAreaView style={styles.notFoundContainer}>
         <Stack.Screen options={{ title: 'Listing Not Found' }} />
-        <Text style={styles.notFoundIcon}>🔍</Text>
+        <Ionicons
+          name="search-outline"
+          size={44}
+          color={Colors.light.textMuted}
+          style={styles.notFoundIcon}
+        />
         <Text style={styles.notFoundTitle}>Listing not found</Text>
         <Text style={styles.notFoundSubtitle}>
           This listing may have been removed or is no longer available.
@@ -288,7 +300,7 @@ export default function ListingDetailScreen() {
         'This will temporarily remove it from the marketplace. You can make it available again when it is returned.',
       confirmLabel: 'Mark as Rented',
       confirmColor: '#EA580C',
-      icon: '📦',
+      icon: 'cube-outline',
       targetStatus: 'rented',
     });
   };
@@ -300,7 +312,7 @@ export default function ListingDetailScreen() {
       message: 'The item will appear in the marketplace again.',
       confirmLabel: 'Mark Available',
       confirmColor: '#16A34A',
-      icon: '🔄',
+      icon: 'refresh-outline',
       targetStatus: 'active',
     });
   };
@@ -313,7 +325,7 @@ export default function ListingDetailScreen() {
         'This will remove the item from the marketplace. It will remain in your history.',
       confirmLabel: 'Mark as Sold',
       confirmColor: '#9333EA',
-      icon: '🏷️',
+      icon: 'pricetag-outline',
       targetStatus: 'sold',
     });
   };
@@ -326,7 +338,7 @@ export default function ListingDetailScreen() {
         'This will remove the item from the marketplace. It will remain in your history.',
       confirmLabel: 'Mark as Given',
       confirmColor: '#059669',
-      icon: '🎁',
+      icon: 'gift-outline',
       targetStatus: 'given',
     });
   };
@@ -338,7 +350,7 @@ export default function ListingDetailScreen() {
       message: 'This will cancel the listing and remove it from the active marketplace.',
       confirmLabel: 'Cancel Listing',
       confirmColor: '#DC2626',
-      icon: '🚫',
+      icon: 'ban-outline',
       targetStatus: 'cancelled',
     });
   };
@@ -463,31 +475,40 @@ export default function ListingDetailScreen() {
     let bannerBorder = '#FED7AA';
     let bannerTitle = 'Currently Rented';
     let bannerDesc = 'This item is currently rented out and temporarily unavailable.';
-    let bannerIcon = '🟠';
+    let bannerIcon: IoniconsIconName = 'time-outline';
+    let bannerIconColor = '#EA580C';
 
     if (listing.status === 'sold') {
       bannerBg = '#FDF2F8';
       bannerBorder = '#FBCFE8';
       bannerTitle = 'Sold — No longer available';
       bannerDesc = 'This item has been purchased and is no longer available.';
-      bannerIcon = '🟣';
+      bannerIcon = 'pricetag-outline';
+      bannerIconColor = '#BE185D';
     } else if (listing.status === 'given') {
       bannerBg = '#F0FDF4';
       bannerBorder = '#BBF7D0';
       bannerTitle = 'Given — No longer available';
       bannerDesc = 'This item has been given away and is no longer available.';
-      bannerIcon = '🔵';
+      bannerIcon = 'gift-outline';
+      bannerIconColor = '#15803D';
     } else if (listing.status === 'cancelled') {
       bannerBg = '#F8FAFC';
       bannerBorder = '#E2E8F0';
       bannerTitle = 'Listing Cancelled';
       bannerDesc = 'This listing was cancelled by the owner.';
-      bannerIcon = '⚪';
+      bannerIcon = 'close-circle-outline';
+      bannerIconColor = '#64748B';
     }
 
     return (
       <View style={[styles.inactiveBanner, { backgroundColor: bannerBg, borderColor: bannerBorder }]}>
-        <Text style={styles.inactiveBannerIcon}>{bannerIcon}</Text>
+        <Ionicons
+          name={bannerIcon}
+          size={20}
+          color={bannerIconColor}
+          style={styles.inactiveBannerIcon}
+        />
         <View style={styles.inactiveBannerTextCol}>
           <Text style={styles.inactiveBannerTitle}>{bannerTitle}</Text>
           <Text style={styles.inactiveBannerDesc}>{bannerDesc}</Text>
@@ -637,7 +658,10 @@ export default function ListingDetailScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Share ${listing.title}`}
               >
-                <Text style={styles.headerShareText}>↗ Share</Text>
+                <View style={styles.inlineIconRow}>
+                  <Ionicons name="share-outline" size={14} color={Colors.light.primary} />
+                  <Text style={styles.headerShareText}>Share</Text>
+                </View>
               </TouchableOpacity>
               {listing.user_id !== user?.id ? (
                 <TouchableOpacity
@@ -645,7 +669,7 @@ export default function ListingDetailScreen() {
                   style={styles.headerRightMenuButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Text style={styles.headerRightMenuIcon}>⋮</Text>
+                  <Ionicons name="ellipsis-vertical" size={20} color="#0F172A" />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -659,10 +683,15 @@ export default function ListingDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {listing.image_url ? (
-          <ListingImage uri={listing.image_url} fallbackIcon={listing.icon} />
+          <ListingImage uri={listing.image_url} category={listing.category} />
         ) : (
           <View style={styles.imagePlaceholder}>
-            <Text style={styles.imageIcon}>{listing.icon}</Text>
+            <Ionicons
+              name={getCategoryIoniconName(listing.category)}
+              size={44}
+              color={Colors.light.primary}
+              style={styles.imageIcon}
+            />
             <Text style={styles.imageLabel}>PHOTO COMING SOON</Text>
           </View>
         )}
@@ -682,12 +711,22 @@ export default function ListingDetailScreen() {
 
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
-              <Text style={styles.metaIcon}>📍</Text>
+              <Ionicons
+                name="location-outline"
+                size={15}
+                color={Colors.light.textMuted}
+                style={styles.metaIcon}
+              />
               <Text style={styles.metaText}>{listing.hostel}</Text>
             </View>
             <View style={styles.metaDivider} />
             <View style={styles.metaItem}>
-              <Text style={styles.metaIcon}>🏷️</Text>
+              <Ionicons
+                name="pricetag-outline"
+                size={15}
+                color={Colors.light.textMuted}
+                style={styles.metaIcon}
+              />
               <Text style={styles.metaText}>{listing.category}</Text>
             </View>
           </View>
@@ -734,7 +773,7 @@ export default function ListingDetailScreen() {
                 <Text style={styles.ownerName}>{listing.ownerName}</Text>
                 {listing.ownerVerified && (
                   <View style={styles.verifiedBadge}>
-                    <Text style={styles.verifiedBadgeText}>✓</Text>
+                    <Ionicons name="checkmark" size={11} color="#FFFFFF" />
                   </View>
                 )}
               </View>
@@ -758,7 +797,10 @@ export default function ListingDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={styles.primaryButtonText}>📦  Mark as Rented</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="cube-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryButtonText}>Mark as Rented</Text>
+              </View>
             </TouchableOpacity>
           )}
 
@@ -769,7 +811,10 @@ export default function ListingDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={styles.primaryButtonText}>🔄  Mark as Available</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="refresh-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryButtonText}>Mark as Available</Text>
+              </View>
             </TouchableOpacity>
           )}
 
@@ -780,7 +825,10 @@ export default function ListingDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={styles.primaryButtonText}>🏷️  Mark as Sold</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="pricetag-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryButtonText}>Mark as Sold</Text>
+              </View>
             </TouchableOpacity>
           )}
 
@@ -791,7 +839,10 @@ export default function ListingDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={styles.primaryButtonText}>🎁  Mark as Given</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="gift-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryButtonText}>Mark as Given</Text>
+              </View>
             </TouchableOpacity>
           )}
 
@@ -802,7 +853,10 @@ export default function ListingDetailScreen() {
               onPress={() => router.push(`/edit/have?id=${listing.id}`)}
               activeOpacity={0.8}
             >
-              <Text style={styles.secondaryButtonText}>✏️ Edit</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="create-outline" size={15} color="#0F172A" />
+                <Text style={styles.secondaryButtonText}>Edit</Text>
+              </View>
             </TouchableOpacity>
 
             {listing.status === 'active' && (
@@ -812,7 +866,10 @@ export default function ListingDetailScreen() {
                 activeOpacity={0.8}
                 disabled={isUpdatingStatus}
               >
-                <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>🚫 Cancel</Text>
+                <View style={styles.inlineIconRow}>
+                  <Ionicons name="ban-outline" size={15} color="#DC2626" />
+                  <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>Cancel</Text>
+                </View>
               </TouchableOpacity>
             )}
 
@@ -822,7 +879,10 @@ export default function ListingDetailScreen() {
               activeOpacity={0.8}
               disabled={isUpdatingStatus}
             >
-              <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>🗑️ Delete</Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="trash-outline" size={15} color="#DC2626" />
+                <Text style={[styles.secondaryButtonText, { color: '#DC2626' }]}>Delete</Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -842,22 +902,32 @@ export default function ListingDetailScreen() {
               {isStartingChat ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
-                <Text style={styles.chatButtonText}>
-                  {blockStatus.isBidirectional ? '🚫  Seller is Blocked' : '💬  Chat with Seller'}
-                </Text>
+                <View style={styles.inlineIconRow}>
+                  <Ionicons
+                    name={blockStatus.isBidirectional ? 'ban-outline' : 'chatbubble-ellipses-outline'}
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.chatButtonText}>
+                    {blockStatus.isBidirectional ? 'Seller is Blocked' : 'Chat with Seller'}
+                  </Text>
+                </View>
               )}
             </TouchableOpacity>
           ) : (
             <View style={[styles.actionButton, styles.disabledButton]}>
-              <Text style={styles.disabledButtonText}>
-                {listing.status === 'rented'
-                  ? '🔒  Item is Currently Rented'
-                  : listing.status === 'sold'
-                    ? '🔒  Sold — No Longer Available'
-                    : listing.status === 'given'
-                      ? '🔒  Given — No Longer Available'
-                      : '🔒  Listing Cancelled'}
-              </Text>
+              <View style={styles.inlineIconRow}>
+                <Ionicons name="lock-closed-outline" size={16} color="#64748B" />
+                <Text style={styles.disabledButtonText}>
+                  {listing.status === 'rented'
+                    ? 'Item is Currently Rented'
+                    : listing.status === 'sold'
+                      ? 'Sold — No Longer Available'
+                      : listing.status === 'given'
+                        ? 'Given — No Longer Available'
+                        : 'Listing Cancelled'}
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -911,7 +981,7 @@ export default function ListingDetailScreen() {
                   });
                 }}
               >
-                <Text style={styles.actionSheetOptionIcon}>🚩</Text>
+                <Ionicons name="flag-outline" size={18} color="#475569" />
                 <Text style={styles.actionSheetOptionText}>Report Listing</Text>
               </TouchableOpacity>
 
@@ -930,7 +1000,7 @@ export default function ListingDetailScreen() {
                   });
                 }}
               >
-                <Text style={styles.actionSheetOptionIcon}>👤</Text>
+                <Ionicons name="person-outline" size={18} color="#475569" />
                 <Text style={styles.actionSheetOptionText}>
                   Report Seller ({listing.ownerName || 'Seller'})
                 </Text>
@@ -950,7 +1020,11 @@ export default function ListingDetailScreen() {
                   }
                 }}
               >
-                <Text style={styles.actionSheetOptionIcon}>🚫</Text>
+                <Ionicons
+                  name="ban-outline"
+                  size={18}
+                  color={blockStatus.isBlocked ? '#475569' : '#DC2626'}
+                />
                 <Text
                   style={[
                     styles.actionSheetOptionText,
@@ -1330,6 +1404,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  inlineIconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   notFoundContainer: {
     flex: 1,

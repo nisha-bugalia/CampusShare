@@ -2,11 +2,12 @@ import React from 'react';
 import { StyleSheet, Text, View, ScrollView } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 
 interface PrivacySectionProps {
-  icon: string;
+  icon: IoniconsIconName;
   title: string;
   description: string;
 }
@@ -16,7 +17,7 @@ function PrivacySection({ icon, title, description }: PrivacySectionProps) {
     <View style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.iconContainer}>
-          <Text style={styles.icon}>{icon}</Text>
+          <Ionicons name={icon} size={18} color={Colors.light.primary} />
         </View>
         <Text style={styles.cardTitle}>{title}</Text>
       </View>
@@ -54,37 +55,37 @@ export default function PrivacyScreen() {
         </Text>
 
         <PrivacySection
-          icon="🏛️"
+          icon="business-outline"
           title="NIT Kurukshetra Community"
           description="CampusShare is designed exclusively for verified students and members of the NIT Kurukshetra campus community. Access requires authentication with an authorized institute Google account."
         />
 
         <PrivacySection
-          icon="👤"
+          icon="person-outline"
           title="Profile Information"
           description="Your display name, academic branch, and hostel or residence are visible to other verified students to facilitate peer-to-peer item sharing, rentals, and pickup coordination."
         />
 
         <PrivacySection
-          icon="👁️"
+          icon="eye-outline"
           title="Listing & Hostel Visibility"
           description="Items and requests are displayed according to their configured visibility settings. Creators can choose to make a post visible campus-wide or restrict it to specific hostel blocks."
         />
 
         <PrivacySection
-          icon="🚫"
+          icon="ban-outline"
           title="Blocking & Interaction"
           description="Blocking another user prevents them from sending you chat messages and removes their posts from your marketplace feed. Block relationships are bilateral and can be managed anytime under Blocked Users."
         />
 
         <PrivacySection
-          icon="🛡️"
+          icon="shield-checkmark-outline"
           title="Safety & Moderation Reports"
           description="Reports submitted regarding safety violations, fraudulent items, or inappropriate behavior are securely reviewed by campus moderators to maintain a trustworthy marketplace."
         />
 
         <PrivacySection
-          icon="🔐"
+          icon="key-outline"
           title="Authentication & Identity"
           description="Your institute email address and account credentials are secure and managed directly by Supabase Auth and Google OAuth. Password details are never accessible to CampusShare."
         />

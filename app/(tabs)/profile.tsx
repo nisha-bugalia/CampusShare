@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth } from '../../src/context/AuthContext';
@@ -136,7 +137,7 @@ export default function ProfileScreen() {
           </View>
           {isVerified && (
             <View style={styles.avatarBadge}>
-              <Text style={styles.avatarBadgeIcon}>✓</Text>
+              <Ionicons name="checkmark" size={13} color="#FFFFFF" />
             </View>
           )}
         </View>
@@ -145,7 +146,12 @@ export default function ProfileScreen() {
 
         {isVerified && (
           <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedCheck}>✓</Text>
+            <Ionicons
+              name="checkmark-circle"
+              size={14}
+              color="#047857"
+              style={styles.verifiedCheck}
+            />
             <Text style={styles.verifiedText}>Verified Student</Text>
           </View>
         )}
@@ -156,12 +162,22 @@ export default function ProfileScreen() {
 
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Text style={styles.metaIcon}>💻</Text>
+            <Ionicons
+              name="school-outline"
+              size={14}
+              color={Colors.light.textMuted}
+              style={styles.metaIcon}
+            />
             <Text style={styles.metaText}>{displayBranch}</Text>
           </View>
           <Text style={styles.metaDivider}>•</Text>
           <View style={styles.metaItem}>
-            <Text style={styles.metaIcon}>📍</Text>
+            <Ionicons
+              name="location-outline"
+              size={14}
+              color={Colors.light.textMuted}
+              style={styles.metaIcon}
+            />
             <Text style={styles.metaText}>{displayHostel}</Text>
           </View>
         </View>
@@ -235,14 +251,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>✏️</Text>
+              <Ionicons name="create-outline" size={17} color={Colors.light.primary} />
             </View>
             <View style={styles.textColumn}>
               <Text style={styles.actionRowText}>Edit Profile</Text>
               <Text style={styles.actionRowSubtitle}>Display name, branch, and hostel</Text>
             </View>
           </View>
-          <Text style={styles.actionChevron}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
 
@@ -256,14 +272,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>🔔</Text>
+              <Ionicons name="notifications-outline" size={17} color={Colors.light.primary} />
             </View>
             <View style={styles.textColumn}>
               <Text style={styles.actionRowText}>Notifications</Text>
-              <Text style={styles.actionRowSubtitle}>Chat notifications</Text>
+              <Text style={styles.actionRowSubtitle}>Messages, listings & requests</Text>
             </View>
           </View>
-          <Text style={styles.actionChevron}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
 
         <View style={styles.actionDivider} />
@@ -275,14 +291,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={[styles.actionIconContainer, { backgroundColor: '#FEF2F2' }]}>
-              <Text style={styles.actionIcon}>🚫</Text>
+              <Ionicons name="ban-outline" size={17} color="#DC2626" />
             </View>
             <View style={styles.textColumn}>
               <Text style={styles.actionRowText}>Blocked Users</Text>
               <Text style={styles.actionRowSubtitle}>Manage blocked accounts</Text>
             </View>
           </View>
-          <Text style={styles.actionChevron}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
 
         <View style={styles.actionDivider} />
@@ -294,14 +310,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>🔒</Text>
+              <Ionicons name="lock-closed-outline" size={17} color={Colors.light.primary} />
             </View>
             <View style={styles.textColumn}>
               <Text style={styles.actionRowText}>Privacy</Text>
               <Text style={styles.actionRowSubtitle}>Data usage & visibility rules</Text>
             </View>
           </View>
-          <Text style={styles.actionChevron}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
 
@@ -315,14 +331,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={[styles.actionIconContainer, { backgroundColor: '#FEF3C7' }]}>
-              <Text style={styles.actionIcon}>🆘</Text>
+              <Ionicons name="help-buoy-outline" size={17} color="#B45309" />
             </View>
             <View style={styles.textColumn}>
               <Text style={styles.actionRowText}>Help & Feedback</Text>
               <Text style={styles.actionRowSubtitle}>Report a problem or share feedback</Text>
             </View>
           </View>
-          <Text style={styles.actionChevron}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
 
         <View style={styles.actionDivider} />
@@ -334,14 +350,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>ℹ️</Text>
+              <Ionicons name="information-circle-outline" size={18} color={Colors.light.primary} />
             </View>
             <View style={styles.textColumn}>
               <Text style={styles.actionRowText}>About CampusShare</Text>
               <Text style={styles.actionRowSubtitle}>Version and project information</Text>
             </View>
           </View>
-          <Text style={styles.actionChevron}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
 
@@ -354,14 +370,14 @@ export default function ProfileScreen() {
         >
           <View style={styles.actionRowLeft}>
             <View style={[styles.actionIconContainer, { backgroundColor: '#FEF2F2' }]}>
-              <Text style={styles.actionIcon}>🚪</Text>
+              <Ionicons name="log-out-outline" size={17} color={Colors.light.error} />
             </View>
             <View style={styles.textColumn}>
               <Text style={[styles.actionRowText, { color: Colors.light.error }]}>Log Out</Text>
               <Text style={styles.actionRowSubtitle}>Sign out of your account</Text>
             </View>
           </View>
-          <Text style={[styles.actionChevron, { color: Colors.light.error }]}>›</Text>
+          <Ionicons name="chevron-forward" size={18} color={Colors.light.error} />
         </TouchableOpacity>
       </View>
 
@@ -371,7 +387,12 @@ export default function ProfileScreen() {
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Text style={styles.emptyIcon}>{activeTab === 'HAVE' ? '📦' : '🔍'}</Text>
+      <Ionicons
+        name={activeTab === 'HAVE' ? 'cube-outline' : 'search-outline'}
+        size={44}
+        color={Colors.light.textMuted}
+        style={styles.emptyIcon}
+      />
       <Text style={styles.emptyTitle}>
         {activeTab === 'HAVE' ? 'No listings posted yet' : 'No requests posted yet'}
       </Text>
@@ -515,9 +536,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   verifiedCheck: {
-    fontSize: 11,
-    color: '#047857',
-    fontWeight: '800',
     marginRight: 4,
   },
   verifiedText: {
@@ -542,7 +560,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   metaIcon: {
-    fontSize: 12,
     marginRight: 4,
   },
   metaText: {
@@ -649,7 +666,6 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.sm,
   },
   emptyIcon: {
-    fontSize: 44,
     marginBottom: Spacing.sm,
   },
   emptyTitle: {

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Colors } from '../../src/constants/colors';
 import { Spacing, BorderRadius } from '../../src/constants/layout';
 import { useAuth, createSessionFromUrl } from '../../src/context/AuthContext';
@@ -91,7 +92,7 @@ export default function AuthCallbackScreen() {
       <View style={styles.container}>
         <View style={styles.card}>
           <View style={styles.errorBadge}>
-            <Text style={styles.errorIcon}>⚠️</Text>
+            <Ionicons name="alert-circle-outline" size={32} color="#DC2626" />
           </View>
           <Text style={styles.cardHeading}>Sign-in Failed</Text>
           <Text style={styles.cardSubheading}>{errorMessage}</Text>
@@ -112,7 +113,7 @@ export default function AuthCallbackScreen() {
     <View style={styles.container}>
       <View style={styles.card}>
         <View style={styles.badge}>
-          <Text style={styles.logoIcon}>🏛️</Text>
+          <Ionicons name="business-outline" size={32} color={Colors.light.primary} />
         </View>
         <Text style={styles.cardHeading}>Signing you in...</Text>
         <Text style={styles.cardSubheading}>

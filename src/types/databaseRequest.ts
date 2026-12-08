@@ -45,8 +45,8 @@ export interface DbRequest {
   /** Maximum budget in INR (null if flexible) */
   budget: number | null;
 
-  /** Duration: 'One-time use', 'A few days', 'A few weeks', 'Long term' */
-  needed_for: DbRequestDuration;
+  /** Optional duration: 'One-time use', 'A few days', 'A few weeks', or 'Long term' */
+  needed_for: DbRequestDuration | null;
 
   /** Requester's hostel or preferred pickup location */
   hostel: string;

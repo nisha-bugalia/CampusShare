@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -20,6 +20,7 @@ import {
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Colors } from '../../src/constants/colors';
 import { BorderRadius, Spacing } from '../../src/constants/layout';
@@ -27,9 +28,11 @@ import { useAuth } from '../../src/context/AuthContext';
 import { DbMessage } from '../../src/types/databaseMessage';
 import {
   fetchMessages,
+  fetchConversationMemberLastReadAt,
   sendMessage,
   fetchConversationDetails,
   subscribeToMessages,
+  subscribeToConversationReadState,
   unsubscribeFromMessages,
   updateLastReadAt,
   setActiveChatPresence,
@@ -64,6 +67,7 @@ export default function ChatScreen() {
 
   const [messages, setMessages] = useState<DbMessage[]>([]);
   const [convoDetails, setConvoDetails] = useState<ConversationDetails | null>(null);
+  const [otherUserLastReadAt, setOtherUserLastReadAt] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -256,14 +260,14 @@ export default function ChatScreen() {
       },
       blockStatus.isBlocked
         ? {
-            text: `Unblock ${otherUser.name}`,
-            onPress: handleConfirmUnblock,
-          }
+          text: `Unblock ${otherUser.name}`,
+          onPress: handleConfirmUnblock,
+        }
         : {
-            text: `Block ${otherUser.name}`,
-            style: 'destructive' as const,
-            onPress: handleConfirmBlock,
-          },
+          text: `Block ${otherUser.name}`,
+          style: 'destructive' as const,
+          onPress: handleConfirmBlock,
+        },
       { text: 'Cancel', style: 'cancel' as const },
     ]);
   };
@@ -292,6 +296,7 @@ export default function ChatScreen() {
 
       if (detailsRes.data) {
         setConvoDetails(detailsRes.data);
+        setOtherUserLastReadAt(detailsRes.data.otherUserLastReadAt);
       }
 
       if (messagesRes.error) {
@@ -351,6 +356,70 @@ export default function ChatScreen() {
       unsubscribeFromMessages(channel);
     };
   }, [id, user?.id]);
+
+  useEffect(() => {
+    const otherUserId = convoDetails?.otherUser?.id;
+    if (!id || !otherUserId) return;
+
+    let isMounted = true;
+    const channel = subscribeToConversationReadState(
+      id,
+      (state) => {
+        if (state.userId === otherUserId) {
+          setOtherUserLastReadAt((current) => {
+            if (!state.lastReadAt) return current;
+            if (!current || Date.parse(state.lastReadAt) > Date.parse(current)) {
+              return state.lastReadAt;
+            }
+            return current;
+          });
+        }
+      },
+      (status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn(`[ChatScreen] Read receipt realtime status (${id}):`, status);
+        }
+      }
+    );
+
+    fetchConversationMemberLastReadAt(id, otherUserId).then(({ data, error }) => {
+      if (!isMounted) return;
+      if (error) {
+        console.warn('[ChatScreen] Could not refresh read receipt state:', error);
+        return;
+      }
+
+      setOtherUserLastReadAt((current) => {
+        if (!data) return current;
+        if (!current || Date.parse(data) > Date.parse(current)) return data;
+        return current;
+      });
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribeFromMessages(channel);
+    };
+  }, [id, convoDetails?.otherUser?.id]);
+
+  const seenMessageId = useMemo(() => {
+    if (!user?.id || !otherUserLastReadAt) return null;
+
+    const readAt = Date.parse(otherUserLastReadAt);
+    if (!Number.isFinite(readAt)) return null;
+
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (
+        message.sender_id === user.id &&
+        Date.parse(message.created_at) <= readAt
+      ) {
+        return message.id;
+      }
+    }
+
+    return null;
+  }, [messages, otherUserLastReadAt, user?.id]);
 
   // ── 2. Scroll to bottom on load / new messages ──
   const handleScrollToEnd = () => {
@@ -445,8 +514,8 @@ export default function ChatScreen() {
     }
 
     Alert.alert('Share Photo', 'Take a photo or choose from your gallery.', [
-      { text: 'Take Photo 📸', onPress: handleTakePhoto },
-      { text: 'Choose from Gallery 🖼️', onPress: handlePickFromGallery },
+      { text: 'Take Photo', onPress: handleTakePhoto },
+      { text: 'Choose from Gallery', onPress: handlePickFromGallery },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
@@ -550,54 +619,58 @@ export default function ChatScreen() {
   // ── Render Message Bubble ──
   const renderMessageItem = ({ item }: { item: DbMessage }) => {
     const isMe = item.sender_id === user?.id;
+    const isSeen = isMe && item.id === seenMessageId;
     const hasImage = !!item.image_url;
     const hasText = item.message.trim().length > 0;
 
     return (
       <View style={[styles.messageRow, isMe ? styles.messageRowMe : styles.messageRowOther]}>
-        <View
-          style={[
-            styles.bubble,
-            isMe ? styles.bubbleMe : styles.bubbleOther,
-            hasImage && styles.bubbleWithImage,
-          ]}
-        >
-          {hasImage && (
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => setViewerImageUrl(item.image_url!)}
-              accessibilityRole="button"
-              accessibilityLabel="View full size photo"
-            >
-              <Image
-                source={{ uri: item.image_url! }}
-                style={styles.messageImage}
-                contentFit="cover"
-                cachePolicy="disk"
-                transition={150}
-              />
-            </TouchableOpacity>
-          )}
-          {hasText && (
-            <Text
-              style={[
-                styles.messageText,
-                isMe ? styles.messageTextMe : styles.messageTextOther,
-                hasImage && styles.messageCaption,
-              ]}
-            >
-              {item.message}
-            </Text>
-          )}
-          <Text
+        <View style={styles.messageColumn}>
+          <View
             style={[
-              styles.timeText,
-              isMe ? styles.timeTextMe : styles.timeTextOther,
-              hasImage && styles.timeTextWithImage,
+              styles.bubble,
+              isMe ? styles.bubbleMe : styles.bubbleOther,
+              hasImage && styles.bubbleWithImage,
             ]}
           >
-            {formatMessageTime(item.created_at)}
-          </Text>
+            {hasImage && (
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => setViewerImageUrl(item.image_url!)}
+                accessibilityRole="button"
+                accessibilityLabel="View full size photo"
+              >
+                <Image
+                  source={{ uri: item.image_url! }}
+                  style={styles.messageImage}
+                  contentFit="cover"
+                  cachePolicy="disk"
+                  transition={150}
+                />
+              </TouchableOpacity>
+            )}
+            {hasText && (
+              <Text
+                style={[
+                  styles.messageText,
+                  isMe ? styles.messageTextMe : styles.messageTextOther,
+                  hasImage && styles.messageCaption,
+                ]}
+              >
+                {item.message}
+              </Text>
+            )}
+            <Text
+              style={[
+                styles.timeText,
+                isMe ? styles.timeTextMe : styles.timeTextOther,
+                hasImage && styles.timeTextWithImage,
+              ]}
+            >
+              {formatMessageTime(item.created_at)}
+            </Text>
+          </View>
+          {isSeen && <Text style={styles.seenText}>Seen</Text>}
         </View>
       </View>
     );
@@ -628,14 +701,14 @@ export default function ChatScreen() {
           ),
           headerRight: convoDetails?.otherUser
             ? () => (
-                <TouchableOpacity
-                  onPress={handleOpenSafetyMenu}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={{ paddingHorizontal: 12 }}
-                >
-                  <Text style={{ fontSize: 22, fontWeight: '700', color: '#0F172A' }}>⋮</Text>
-                </TouchableOpacity>
-              )
+              <TouchableOpacity
+                onPress={handleOpenSafetyMenu}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={{ paddingHorizontal: 12 }}
+              >
+                <Ionicons name="ellipsis-vertical" size={20} color="#0F172A" />
+              </TouchableOpacity>
+            )
             : undefined,
         }}
       />
@@ -656,10 +729,11 @@ export default function ChatScreen() {
           {blockStatus.isBidirectional && (
             <View style={styles.blockedBanner}>
               <View style={styles.blockedBannerContent}>
+                <Ionicons name="ban-outline" size={16} color="#DC2626" />
                 <Text style={styles.blockedBannerText}>
                   {blockStatus.isBlocked
-                    ? '🚫 You have blocked this user.'
-                    : '🚫 You cannot message this user due to campus safety and blocking policies.'}
+                    ? 'You have blocked this user.'
+                    : 'You cannot message this user due to campus safety and blocking policies.'}
                 </Text>
                 {blockStatus.isBlocked && (
                   <TouchableOpacity
@@ -687,17 +761,28 @@ export default function ChatScreen() {
                 }
               }}
             >
-              <Text style={styles.itemStatusBannerText} numberOfLines={1}>
-                {convoDetails.itemStatus === 'rented'
-                  ? '🟠 Item is currently rented out.'
-                  : convoDetails.itemStatus === 'sold'
-                    ? '🟣 Item has been sold.'
-                    : convoDetails.itemStatus === 'given'
-                      ? '🔵 Item has been given away.'
-                      : convoDetails.itemStatus === 'fulfilled'
-                        ? '✅ Request has been fulfilled.'
-                        : '⚪ Post has been cancelled.'}
-              </Text>
+              <View style={styles.itemStatusLeft}>
+                <Ionicons
+                  name={
+                    convoDetails.itemStatus === 'fulfilled' || convoDetails.itemStatus === 'given'
+                      ? 'checkmark-circle-outline'
+                      : 'information-circle-outline'
+                  }
+                  size={16}
+                  color="#92400E"
+                />
+                <Text style={styles.itemStatusBannerText} numberOfLines={1}>
+                  {convoDetails.itemStatus === 'rented'
+                    ? 'Item is currently rented out.'
+                    : convoDetails.itemStatus === 'sold'
+                      ? 'Item has been sold.'
+                      : convoDetails.itemStatus === 'given'
+                        ? 'Item has been given away.'
+                        : convoDetails.itemStatus === 'fulfilled'
+                          ? 'Request has been fulfilled.'
+                          : 'Post has been cancelled.'}
+                </Text>
+              </View>
               <Text style={styles.itemStatusBannerAction}>View Details ›</Text>
             </TouchableOpacity>
           )}
@@ -709,7 +794,12 @@ export default function ChatScreen() {
             </View>
           ) : errorMessage ? (
             <View style={styles.centerContainer}>
-              <Text style={styles.errorIcon}>⚠️</Text>
+              <Ionicons
+                name="alert-circle-outline"
+                size={42}
+                color="#D97706"
+                style={styles.errorIcon}
+              />
               <Text style={styles.errorTitle}>Conversation Error</Text>
               <Text style={styles.errorSubtitle}>{errorMessage}</Text>
               <TouchableOpacity
@@ -738,7 +828,7 @@ export default function ChatScreen() {
               ListEmptyComponent={
                 <View style={styles.emptyContainer}>
                   <View style={styles.emptyIconCircle}>
-                    <Text style={styles.emptyIcon}>💬</Text>
+                    <Ionicons name="chatbubbles-outline" size={28} color={Colors.light.primary} />
                   </View>
                   <Text style={styles.emptyTitle}>No messages yet</Text>
                   <Text style={styles.emptySubtitle}>
@@ -806,7 +896,7 @@ export default function ChatScreen() {
                               accessibilityRole="button"
                               accessibilityLabel="Remove selected photo"
                             >
-                              <Text style={styles.previewRemoveText}>✕</Text>
+                              <Ionicons name="close" size={13} color="#FFFFFF" />
                             </TouchableOpacity>
                           )}
                         </View>
@@ -838,7 +928,7 @@ export default function ChatScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Take or choose photo"
                   >
-                    <Text style={styles.attachIcon}>📷</Text>
+                    <Ionicons name="camera-outline" size={22} color="#475569" />
                   </TouchableOpacity>
                   <TextInput
                     style={styles.textInput}
@@ -869,7 +959,7 @@ export default function ChatScreen() {
                         isSending ||
                         isLoading ||
                         !!errorMessage) &&
-                        styles.sendButtonDisabled,
+                      styles.sendButtonDisabled,
                     ]}
                     onPress={handleSend}
                     disabled={
@@ -883,7 +973,7 @@ export default function ChatScreen() {
                     {isSending ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
-                      <Text style={styles.sendIcon}>➤</Text>
+                      <Ionicons name="send" size={17} color="#FFFFFF" style={{ marginLeft: 2 }} />
                     )}
                   </TouchableOpacity>
                 </View>
@@ -908,7 +998,7 @@ export default function ChatScreen() {
             accessibilityRole="button"
             accessibilityLabel="Close photo viewer"
           >
-            <Text style={styles.viewerCloseText}>✕</Text>
+            <Ionicons name="close" size={22} color="#FFFFFF" />
           </TouchableOpacity>
           {viewerImageUrl && (
             <Image
@@ -972,7 +1062,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   errorIcon: {
-    fontSize: 40,
     marginBottom: 8,
   },
   errorTitle: {
@@ -1020,8 +1109,11 @@ const styles = StyleSheet.create({
   messageRowOther: {
     justifyContent: 'flex-start',
   },
-  bubble: {
+  messageColumn: {
     maxWidth: '78%',
+  },
+  bubble: {
+    maxWidth: '100%',
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: BorderRadius.lg,
@@ -1079,6 +1171,14 @@ const styles = StyleSheet.create({
   },
   timeTextOther: {
     color: '#94A3B8',
+  },
+  seenText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 3,
+    marginRight: 2,
+    alignSelf: 'flex-end',
   },
 
   // Empty State
@@ -1304,6 +1404,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#FDE68A',
+  },
+  itemStatusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
   },
   itemStatusBannerText: {
     fontSize: 13,
