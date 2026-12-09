@@ -68,6 +68,9 @@ export interface DbMessage {
   /** Optional public URL of an attached chat image */
   image_url?: string | null;
 
+  /** True once an attached chat image has expired and been removed */
+  image_expired?: boolean;
+
   /** ISO 8601 creation timestamp */
   created_at: string;
 }

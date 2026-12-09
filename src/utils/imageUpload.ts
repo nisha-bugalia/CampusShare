@@ -6,8 +6,24 @@ const DEFAULT_MAX_WIDTH = 900;
 const DEFAULT_JPEG_QUALITY = 0.7;
 const CHAT_MAX_WIDTH = 800;
 const CHAT_JPEG_QUALITY = 0.65;
-/** 1 year cache — safe because every uploaded file gets a unique filename. */
+/** 1 year cache — safe because every uploaded listing file gets a unique filename. */
 const STORAGE_CACHE_CONTROL_SECONDS = '31536000';
+/** 14 days cache & retention window for chat images to bound storage & cache growth. */
+export const CHAT_IMAGE_RETENTION_DAYS = 14;
+const CHAT_IMAGE_RETENTION_MS = CHAT_IMAGE_RETENTION_DAYS * 86_400_000;
+const CHAT_CACHE_CONTROL_SECONDS = String(CHAT_IMAGE_RETENTION_DAYS * 86_400);
+
+export function isChatImageExpired(
+  createdAt?: string | null,
+  imageUrl?: string | null,
+  imageExpired?: boolean | null
+): boolean {
+  if (imageExpired) return true;
+  if (!imageUrl || !createdAt) return false;
+  const ts = new Date(createdAt).getTime();
+  if (isNaN(ts)) return false;
+  return Date.now() - ts >= CHAT_IMAGE_RETENTION_MS;
+}
 
 export interface SelectedListingImage {
   uri: string;
@@ -25,6 +41,7 @@ interface UploadOptions {
   bucket: 'listing-images' | 'chat-images';
   maxWidth: number;
   quality: number;
+  cacheControlSeconds: string;
   fileNamePrefix?: string;
 }
 
@@ -63,7 +80,7 @@ async function uploadCompressedImage(
     .from(options.bucket)
     .upload(filePath, fileBody, {
       contentType: 'image/jpeg',
-      cacheControl: STORAGE_CACHE_CONTROL_SECONDS,
+      cacheControl: options.cacheControlSeconds,
       upsert: false,
     });
 
@@ -93,13 +110,14 @@ export async function uploadCompressedListingImage(
     bucket: 'listing-images',
     maxWidth: DEFAULT_MAX_WIDTH,
     quality: DEFAULT_JPEG_QUALITY,
+    cacheControlSeconds: STORAGE_CACHE_CONTROL_SECONDS,
   });
 }
 
 /**
  * Resizes (max width 800px) and JPEG-compresses (0.65) a chat image before
- * uploading it to the `chat-images` bucket with a 1-year Cache-Control header
- * so clients reuse disk/CDN cache and minimize Storage egress.
+ * uploading it to the `chat-images` bucket with a 14-day Cache-Control header
+ * matching the 14-day chat image retention window.
  */
 export async function uploadCompressedChatImage(
   userId: string,
@@ -110,6 +128,7 @@ export async function uploadCompressedChatImage(
     bucket: 'chat-images',
     maxWidth: CHAT_MAX_WIDTH,
     quality: CHAT_JPEG_QUALITY,
+    cacheControlSeconds: CHAT_CACHE_CONTROL_SECONDS,
     fileNamePrefix: conversationId,
   });
 }

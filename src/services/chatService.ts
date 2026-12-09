@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { isChatImageExpired } from '../utils/imageUpload';
 
 export interface GetOrCreateConversationResult {
   conversationId: string | null;
@@ -576,7 +577,7 @@ export async function fetchConversations(currentUserId: string): Promise<{
     // Fetch messages for these conversations ordered by newest first
     const { data: allMessages, error: msgErr } = await supabase
       .from('messages')
-      .select('conversation_id, sender_id, message, image_url, created_at')
+      .select('conversation_id, sender_id, message, image_url, image_expired, created_at')
       .in('conversation_id', conversationIds)
       .order('created_at', { ascending: false });
 
@@ -587,7 +588,13 @@ export async function fetchConversations(currentUserId: string): Promise<{
     // Determine latest message per conversation
     const latestMsgMap = new Map<
       string,
-      { sender_id: string; message: string; image_url?: string | null; created_at: string }
+      {
+        sender_id: string;
+        message: string;
+        image_url?: string | null;
+        image_expired?: boolean;
+        created_at: string;
+      }
     >();
     if (allMessages) {
       for (const msg of allMessages as any[]) {
@@ -596,6 +603,7 @@ export async function fetchConversations(currentUserId: string): Promise<{
             sender_id: msg.sender_id,
             message: msg.message ?? '',
             image_url: msg.image_url ?? null,
+            image_expired: Boolean(msg.image_expired),
             created_at: msg.created_at,
           });
         }
@@ -661,11 +669,20 @@ export async function fetchConversations(currentUserId: string): Promise<{
 
       const isMe = latestMsg.sender_id === currentUserId;
       const rawText = (latestMsg.message ?? '').trim();
-      const baseSummary = latestMsg.image_url
+      const imageExpired = isChatImageExpired(
+        latestMsg.created_at,
+        latestMsg.image_url,
+        latestMsg.image_expired
+      );
+      const baseSummary = imageExpired
         ? rawText
           ? `📷 ${rawText}`
-          : '📷 Photo'
-        : rawText;
+          : '📷 Photo expired'
+        : latestMsg.image_url
+          ? rawText
+            ? `📷 ${rawText}`
+            : '📷 Photo'
+          : rawText;
       const displayMessage = isMe ? `You: ${baseSummary}` : baseSummary;
 
       items.push({

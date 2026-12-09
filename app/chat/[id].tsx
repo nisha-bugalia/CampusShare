@@ -45,6 +45,7 @@ import ReportModal from '../../src/components/ReportModal';
 import {
   SelectedListingImage,
   uploadCompressedChatImage,
+  isChatImageExpired,
 } from '../../src/utils/imageUpload';
 
 const MAX_PENDING_IMAGES = 5;
@@ -74,6 +75,7 @@ export default function ChatScreen() {
   const [inputText, setInputText] = useState<string>('');
   const [pendingImages, setPendingImages] = useState<SelectedListingImage[]>([]);
   const [viewerImageUrl, setViewerImageUrl] = useState<string | null>(null);
+  const [failedImageIds, setFailedImageIds] = useState<Record<string, boolean>>({});
   const [isSending, setIsSending] = useState<boolean>(false);
   const [keyboardHeight, setKeyboardHeight] = useState<number>(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState<boolean>(false);
@@ -620,8 +622,11 @@ export default function ChatScreen() {
   const renderMessageItem = ({ item }: { item: DbMessage }) => {
     const isMe = item.sender_id === user?.id;
     const isSeen = isMe && item.id === seenMessageId;
-    const hasImage = !!item.image_url;
     const hasText = item.message.trim().length > 0;
+    const expired = isChatImageExpired(item.created_at, item.image_url, item.image_expired);
+    const showExpiredPlaceholder = expired || (!!item.image_url && !!failedImageIds[item.id]);
+    const hasActiveImage = !!item.image_url && !showExpiredPlaceholder;
+    const hasVisualSlot = hasActiveImage || showExpiredPlaceholder;
 
     return (
       <View style={[styles.messageRow, isMe ? styles.messageRowMe : styles.messageRowOther]}>
@@ -630,10 +635,10 @@ export default function ChatScreen() {
             style={[
               styles.bubble,
               isMe ? styles.bubbleMe : styles.bubbleOther,
-              hasImage && styles.bubbleWithImage,
+              hasVisualSlot && styles.bubbleWithImage,
             ]}
           >
-            {hasImage && (
+            {hasActiveImage && (
               <TouchableOpacity
                 activeOpacity={0.9}
                 onPress={() => setViewerImageUrl(item.image_url!)}
@@ -646,15 +651,40 @@ export default function ChatScreen() {
                   contentFit="cover"
                   cachePolicy="disk"
                   transition={150}
+                  onError={() =>
+                    setFailedImageIds((prev) => ({ ...prev, [item.id]: true }))
+                  }
                 />
               </TouchableOpacity>
+            )}
+            {showExpiredPlaceholder && (
+              <View
+                style={[
+                  styles.expiredImageBox,
+                  isMe ? styles.expiredImageBoxMe : styles.expiredImageBoxOther,
+                ]}
+              >
+                <Ionicons
+                  name="time-outline"
+                  size={18}
+                  color={isMe ? 'rgba(255, 255, 255, 0.85)' : '#64748B'}
+                />
+                <Text
+                  style={[
+                    styles.expiredImageText,
+                    isMe ? styles.expiredImageTextMe : styles.expiredImageTextOther,
+                  ]}
+                >
+                  Photo expired
+                </Text>
+              </View>
             )}
             {hasText && (
               <Text
                 style={[
                   styles.messageText,
                   isMe ? styles.messageTextMe : styles.messageTextOther,
-                  hasImage && styles.messageCaption,
+                  hasVisualSlot && styles.messageCaption,
                 ]}
               >
                 {item.message}
@@ -664,7 +694,7 @@ export default function ChatScreen() {
               style={[
                 styles.timeText,
                 isMe ? styles.timeTextMe : styles.timeTextOther,
-                hasImage && styles.timeTextWithImage,
+                hasVisualSlot && styles.timeTextWithImage,
               ]}
             >
               {formatMessageTime(item.created_at)}
@@ -1128,6 +1158,35 @@ const styles = StyleSheet.create({
     height: 220,
     borderRadius: BorderRadius.md,
     backgroundColor: '#E2E8F0',
+  },
+  expiredImageBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  expiredImageBoxMe: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  expiredImageBoxOther: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#CBD5E1',
+  },
+  expiredImageText: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    fontWeight: '500',
+  },
+  expiredImageTextMe: {
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+  expiredImageTextOther: {
+    color: '#64748B',
   },
   messageCaption: {
     marginTop: 8,

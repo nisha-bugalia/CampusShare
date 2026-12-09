@@ -25,6 +25,8 @@
 // ─────────────────────────────────────────────────────────────
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+const EXPO_MAX_CONCURRENT_REQUESTS = 6;
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -502,6 +504,9 @@ Deno.serve(async (req: Request) => {
     }));
 
     // ── 10. Dispatch to Expo Push API ─────────────────────────────
+    // Push tokens can belong to different EAS projects. Expo rejects a
+    // request containing messages from multiple projects, so send each
+    // token separately while limiting concurrent requests.
     const expoHeaders: Record<string, string> = {
       'Content-Type':    'application/json',
       Accept:            'application/json',
@@ -513,49 +518,119 @@ Deno.serve(async (req: Request) => {
       expoHeaders['Authorization'] = `Bearer ${expoAccessToken}`;
     }
 
-    const expoResponse = await fetch('https://exp.host/--/api/v2/push/send', {
-      method:  'POST',
-      headers: expoHeaders,
-      body:    JSON.stringify(expoMessages),
-    });
+    let ticketsAccepted = 0;
+    let ticketsFailed = 0;
+    const deadTokens: string[] = [];
+    const ticketFailures: { userId: string; status: number | string; message: string }[] = [];
 
-    if (!expoResponse.ok) {
-      const errorText = await expoResponse.text();
-      console.error(
-        '[notify-chat-message] Expo API HTTP error:',
-        expoResponse.status,
-        errorText
+    for (let i = 0; i < expoMessages.length; i += EXPO_MAX_CONCURRENT_REQUESTS) {
+      const batch = expoMessages.slice(i, i + EXPO_MAX_CONCURRENT_REQUESTS);
+      const results = await Promise.all(
+        batch.map(async (message: any, batchIndex: number) => {
+          const tokenRecord = pushTokens[i + batchIndex];
+
+          try {
+            const expoResponse = await fetch('https://exp.host/--/api/v2/push/send', {
+              method:  'POST',
+              headers: expoHeaders,
+              body:    JSON.stringify(message),
+            });
+            const responseText = await expoResponse.text();
+            let expoResult: any;
+
+            try {
+              expoResult = JSON.parse(responseText);
+            } catch {
+              return {
+                tokenRecord,
+                status: expoResponse.status,
+                message: `Expo returned an invalid response: ${responseText.slice(0, 200)}`,
+              };
+            }
+
+            if (!expoResponse.ok) {
+              const details = expoResult?.errors
+                ?.map((error: any) => error.message)
+                .filter(Boolean)
+                .join('; ');
+              return {
+                tokenRecord,
+                status: expoResponse.status,
+                message: details || responseText.slice(0, 200),
+              };
+            }
+
+            const ticket = Array.isArray(expoResult.data)
+              ? expoResult.data[0]
+              : expoResult.data;
+
+            if (ticket?.status === 'ok') {
+              return { tokenRecord, accepted: true as const };
+            }
+
+            return {
+              tokenRecord,
+              status: ticket?.status ?? expoResponse.status,
+              message:
+                ticket?.message ??
+                ticket?.details?.error ??
+                expoResult?.errors?.[0]?.message ??
+                'Expo did not accept the notification.',
+              dead: ticket?.details?.error === 'DeviceNotRegistered',
+            };
+          } catch (error) {
+            return {
+              tokenRecord,
+              status: 'request_error',
+              message: error instanceof Error ? error.message : String(error),
+            };
+          }
+        })
       );
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error:   `Expo push service returned HTTP ${expoResponse.status}`,
-          details: errorText,
-        }),
-        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+
+      for (const result of results) {
+        if ('accepted' in result && result.accepted) {
+          ticketsAccepted += 1;
+          continue;
+        }
+
+        ticketsFailed += 1;
+        ticketFailures.push({
+          userId: result.tokenRecord.user_id,
+          status: result.status,
+          message: result.message,
+        });
+        console.error(
+          `[notify-chat-message] Expo send failed for recipient ${result.tokenRecord.user_id} (${result.status}): ${result.message}`
+        );
+
+        if ('dead' in result && result.dead) {
+          deadTokens.push(result.tokenRecord.expo_push_token);
+        }
+      }
     }
 
-    const expoResult = await expoResponse.json();
+    if (deadTokens.length > 0) {
+      const { error: cleanupError } = await supabaseAdmin
+        .from('push_tokens')
+        .delete()
+        .in('expo_push_token', deadTokens);
 
-    const tickets: any[] = Array.isArray(expoResult.data)
-      ? expoResult.data
-      : expoResult.data
-        ? [expoResult.data]
-        : [];
-
-    const okTickets     = tickets.filter((t: any) => t?.status === 'ok');
-    const failedTickets = tickets.filter((t: any) => t?.status === 'error');
+      if (cleanupError) {
+        console.warn('[notify-chat-message] Failed to prune dead tokens:', cleanupError.message);
+      }
+    }
 
     return new Response(
       JSON.stringify({
-        success:            okTickets.length > 0,
+        success:            ticketsAccepted > 0 && ticketsFailed === 0,
+        partialSuccess:     ticketsAccepted > 0 && ticketsFailed > 0,
         recipientsNotified: recipientsToNotify,
         tokensTargeted:     pushTokens.length,
-        ticketsAccepted:    okTickets.length,
-        ticketsFailed:      failedTickets.length,
-        tickets:            expoResult.data,
-        errors:             expoResult.errors ?? null,
+        ticketsAccepted,
+        ticketsFailed,
+        prunedTokens:       deadTokens.length,
+        errors:             ticketFailures,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
