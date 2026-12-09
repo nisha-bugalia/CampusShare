@@ -20,7 +20,7 @@ jobs:
           fi
 
           STATUS=$(curl -s -o /tmp/cleanup_resp.json -w "%{http_code}" \
-            -X POST "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/functions/v1/cleanup-expired-chat-images" \
+            -X POST "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/functions/v1/quick-processor" \
             -H "Content-Type: application/json" \
             -H "x-webhook-secret: ${{ secrets.WEBHOOK_SECRET }}" \
             -d '{"retentionDays": 14, "batchLimit": 200}')
