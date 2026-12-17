@@ -66,7 +66,15 @@ type SearchResultItem =
   | { type: 'NEED'; data: RequestItem };
 
 export default function SearchScreen() {
-  const { listings, requests, refreshIfStale } = useMarketplace();
+  const {
+    listings,
+    requests,
+    hasMoreListings,
+    hasMoreRequests,
+    loadMoreListings,
+    loadMoreRequests,
+    refreshIfStale,
+  } = useMarketplace();
 
   // Refresh in background when Search regains focus if cached feed is older than 30s
   useFocusEffect(
@@ -396,6 +404,15 @@ export default function SearchScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        initialNumToRender={6}
+        maxToRenderPerBatch={4}
+        windowSize={5}
+        removeClippedSubviews={true}
+        onEndReached={() => {
+          if (feedFilter !== 'NEED' && hasMoreListings) void loadMoreListings();
+          if (feedFilter !== 'HAVE' && hasMoreRequests) void loadMoreRequests();
+        }}
+        onEndReachedThreshold={0.4}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Ionicons

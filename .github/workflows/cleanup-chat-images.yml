@@ -1,4 +1,4 @@
-name: Cleanup Expired Chat Images
+name: Daily Storage & Post Cleanup
 
 on:
   schedule:
@@ -8,11 +8,11 @@ on:
 
 jobs:
   cleanup:
-    name: Expire Chat Images (>14 days)
+    name: Expire Chat Images (>14d) & Posts (>180d)
     runs-on: ubuntu-latest
 
     steps:
-      - name: Invoke cleanup-expired-chat-images Edge Function
+      - name: Invoke quick-processor (cleanup-expired-chat-images)
         run: |
           if [ -z "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}" ] || [ -z "${{ secrets.WEBHOOK_SECRET }}" ]; then
             echo "Skipping: EXPO_PUBLIC_SUPABASE_URL or WEBHOOK_SECRET not configured in GitHub Secrets."
@@ -29,5 +29,25 @@ jobs:
           echo ""
           if [ "$STATUS" -ge 400 ]; then
             echo "::error::Cleanup Edge Function returned HTTP $STATUS"
+            exit 1
+          fi
+
+      - name: Invoke cleanup-expired-posts Edge Function
+        run: |
+          if [ -z "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}" ] || [ -z "${{ secrets.WEBHOOK_SECRET }}" ]; then
+            echo "Skipping: EXPO_PUBLIC_SUPABASE_URL or WEBHOOK_SECRET not configured in GitHub Secrets."
+            exit 0
+          fi
+
+          STATUS=$(curl -s -o /tmp/cleanup_posts.json -w "%{http_code}" \
+            -X POST "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/functions/v1/cleanup-expired-posts" \
+            -H "Content-Type: application/json" \
+            -H "x-webhook-secret: ${{ secrets.WEBHOOK_SECRET }}" \
+            -d '{"retentionDays": 180, "batchLimit": 200}')
+
+          cat /tmp/cleanup_posts.json
+          echo ""
+          if [ "$STATUS" -ge 400 ]; then
+            echo "::error::cleanup-expired-posts returned HTTP $STATUS"
             exit 1
           fi

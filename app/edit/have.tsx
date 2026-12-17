@@ -27,6 +27,7 @@ import { NIT_HOSTELS, NITHostel } from '../../src/constants/campus';
 import {
   SelectedListingImage,
   uploadCompressedListingImage,
+  deleteUploadedImage,
 } from '../../src/utils/imageUpload';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -225,18 +226,9 @@ export default function EditHaveScreen() {
     );
   };
 
-  // Helper to delete an image from Supabase storage by full URL
+  // Helper to delete an image from Supabase Storage or R2 by full URL
   const deleteStorageImage = async (url: string) => {
-    try {
-      const marker = '/listing-images/';
-      const idx = url.indexOf(marker);
-      if (idx !== -1) {
-        const path = decodeURIComponent(url.substring(idx + marker.length).split('?')[0]);
-        await supabase.storage.from('listing-images').remove([path]);
-      }
-    } catch (storageErr) {
-      console.warn('[EditHave] Storage delete cleanup error:', storageErr);
-    }
+    await deleteUploadedImage('listing-images', url);
   };
 
   // ─── Form Validation ────────────────────────────────────────────────────────

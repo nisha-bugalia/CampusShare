@@ -28,6 +28,9 @@ import { DbListingWithOwner } from '../types/databaseListing';
 import { DbRequestWithOwner } from '../types/databaseRequest';
 import { dbListingToListing, dbRequestToRequestItem } from '../utils/adapters';
 import { subscribeProfile } from '../hooks/useProfile';
+import { deleteUploadedImage } from '../utils/imageUpload';
+
+const FEED_PAGE_SIZE = 15;
 
 const GIRLS_HOSTELS = new Set([
   'Girls Hostel 1 (KCB)',
@@ -127,9 +130,15 @@ interface MarketplaceContextValue {
   myListings: Listing[];
   myRequests: RequestItem[];
   isLoading: boolean;
+  isLoadingMoreListings: boolean;
+  isLoadingMoreRequests: boolean;
+  hasMoreListings: boolean;
+  hasMoreRequests: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   refreshIfStale: () => Promise<void>;
+  loadMoreListings: () => Promise<void>;
+  loadMoreRequests: () => Promise<void>;
   /** @deprecated – create forms insert directly via Supabase; call refresh() after */
   addListing: (listing: Listing) => void;
   /** @deprecated – create forms insert directly via Supabase; call refresh() after */
@@ -150,10 +159,23 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [myRequests, setMyRequests] = useState<RequestItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMoreListings, setIsLoadingMoreListings] = useState(false);
+  const [isLoadingMoreRequests, setIsLoadingMoreRequests] = useState(false);
+  const [hasMoreListings, setHasMoreListings] = useState(true);
+  const [hasMoreRequests, setHasMoreRequests] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const hasLoadedOnceRef = useRef(false);
   const lastFetchedAtRef = useRef(0);
   const isFetchingRef = useRef(false);
+  const listingsOffsetRef = useRef(0);
+  const requestsOffsetRef = useRef(0);
+  const isLoadingMoreListingsRef = useRef(false);
+  const isLoadingMoreRequestsRef = useRef(false);
+  const viewerContextRef = useRef<{
+    userId: string | null;
+    hostel: string | null;
+    blockedIds: Set<string>;
+  }>({ userId: null, hostel: null, blockedIds: new Set() });
 
   const fetchFeed = useCallback(async () => {
     isFetchingRef.current = true;
@@ -192,19 +214,27 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         currentUserHostel = profileResult.data?.hostel ?? null;
       }
 
-      // Fetch active listings joined with owner profile (marketplace-safe fields only)
-      // Simultaneously fetch the authenticated user's own listings and requests (all statuses: active, rented, sold, etc.)
+      viewerContextRef.current = {
+        userId: user?.id ?? null,
+        hostel: currentUserHostel,
+        blockedIds: blockedUserIds,
+      };
+
+      // Fetch first page of active listings/requests joined with owner profile
+      // Simultaneously fetch the authenticated user's own listings and requests (all statuses)
       const publicFetches = Promise.all([
         supabase
           .from('listings')
           .select('*, profiles!listings_user_id_fkey(id, name, branch, hostel, avatar_url, verified)')
           .eq('status', 'active')
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })
+          .range(0, FEED_PAGE_SIZE - 1),
         supabase
           .from('requests')
           .select('*, profiles(id, name, branch, hostel, avatar_url, verified)')
           .eq('status', 'active')
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })
+          .range(0, FEED_PAGE_SIZE - 1),
       ]);
 
       const userFetches = user
@@ -229,10 +259,13 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         console.warn('[MarketplaceContext] listings fetch error:', listingsResult.error.message);
         if (!hasLoadedOnceRef.current) setError(listingsResult.error.message);
       } else {
-        const mapped = (listingsResult.data as DbListingWithOwner[])
+        const rawListings = (listingsResult.data ?? []) as DbListingWithOwner[];
+        const mapped = rawListings
           .filter((l) => !blockedUserIds.has(l.user_id))
           .filter((l) => isItemVisibleToUser(l, user?.id, currentUserHostel))
           .map(dbListingToListing);
+        listingsOffsetRef.current = rawListings.length;
+        setHasMoreListings(rawListings.length === FEED_PAGE_SIZE);
         setListings(mapped);
       }
 
@@ -240,10 +273,13 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         console.warn('[MarketplaceContext] requests fetch error:', requestsResult.error.message);
         if (!hasLoadedOnceRef.current && !error) setError(requestsResult.error.message);
       } else {
-        const mapped = (requestsResult.data as DbRequestWithOwner[])
+        const rawRequests = (requestsResult.data ?? []) as DbRequestWithOwner[];
+        const mapped = rawRequests
           .filter((r) => !blockedUserIds.has(r.user_id))
           .filter((r) => isItemVisibleToUser(r, user?.id, currentUserHostel))
           .map(dbRequestToRequestItem);
+        requestsOffsetRef.current = rawRequests.length;
+        setHasMoreRequests(rawRequests.length === FEED_PAGE_SIZE);
         setRequests(mapped);
       }
 
@@ -287,6 +323,86 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     await fetchFeed();
   }, [fetchFeed]);
 
+  const loadMoreListings = useCallback(async () => {
+    if (isLoadingMoreListingsRef.current || !hasMoreListings || isFetchingRef.current) return;
+    isLoadingMoreListingsRef.current = true;
+    setIsLoadingMoreListings(true);
+
+    try {
+      const from = listingsOffsetRef.current;
+      const to = from + FEED_PAGE_SIZE - 1;
+      const { data, error: pageErr } = await supabase
+        .from('listings')
+        .select('*, profiles!listings_user_id_fkey(id, name, branch, hostel, avatar_url, verified)')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      if (pageErr) {
+        console.warn('[MarketplaceContext] loadMoreListings error:', pageErr.message);
+        return;
+      }
+
+      const rawRows = (data ?? []) as DbListingWithOwner[];
+      const { userId, hostel, blockedIds } = viewerContextRef.current;
+      const mapped = rawRows
+        .filter((l) => !blockedIds.has(l.user_id))
+        .filter((l) => isItemVisibleToUser(l, userId, hostel))
+        .map(dbListingToListing);
+
+      listingsOffsetRef.current = from + rawRows.length;
+      setHasMoreListings(rawRows.length === FEED_PAGE_SIZE);
+      setListings((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const unique = mapped.filter((item) => !seen.has(item.id));
+        return [...prev, ...unique];
+      });
+    } finally {
+      isLoadingMoreListingsRef.current = false;
+      setIsLoadingMoreListings(false);
+    }
+  }, [hasMoreListings]);
+
+  const loadMoreRequests = useCallback(async () => {
+    if (isLoadingMoreRequestsRef.current || !hasMoreRequests || isFetchingRef.current) return;
+    isLoadingMoreRequestsRef.current = true;
+    setIsLoadingMoreRequests(true);
+
+    try {
+      const from = requestsOffsetRef.current;
+      const to = from + FEED_PAGE_SIZE - 1;
+      const { data, error: pageErr } = await supabase
+        .from('requests')
+        .select('*, profiles(id, name, branch, hostel, avatar_url, verified)')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      if (pageErr) {
+        console.warn('[MarketplaceContext] loadMoreRequests error:', pageErr.message);
+        return;
+      }
+
+      const rawRows = (data ?? []) as DbRequestWithOwner[];
+      const { userId, hostel, blockedIds } = viewerContextRef.current;
+      const mapped = rawRows
+        .filter((r) => !blockedIds.has(r.user_id))
+        .filter((r) => isItemVisibleToUser(r, userId, hostel))
+        .map(dbRequestToRequestItem);
+
+      requestsOffsetRef.current = from + rawRows.length;
+      setHasMoreRequests(rawRows.length === FEED_PAGE_SIZE);
+      setRequests((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const unique = mapped.filter((item) => !seen.has(item.id));
+        return [...prev, ...unique];
+      });
+    } finally {
+      isLoadingMoreRequestsRef.current = false;
+      setIsLoadingMoreRequests(false);
+    }
+  }, [hasMoreRequests]);
+
   // Fetch on mount and subscribe to profile changes (e.g. hostel update)
   useEffect(() => {
     fetchFeed();
@@ -315,18 +431,9 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         return { error: new Error(dbError.message) };
       }
 
-      // If the listing had an image stored in listing-images, attempt to clean it up
+      // If the listing had an image stored in listing-images or R2, clean it up
       if (imageUrl) {
-        try {
-          const marker = '/listing-images/';
-          const idx = imageUrl.indexOf(marker);
-          if (idx !== -1) {
-            const path = decodeURIComponent(imageUrl.substring(idx + marker.length).split('?')[0]);
-            await supabase.storage.from('listing-images').remove([path]);
-          }
-        } catch (storageErr) {
-          console.warn('[MarketplaceContext] Storage delete cleanup error:', storageErr);
-        }
+        await deleteUploadedImage('listing-images', imageUrl);
       }
 
       // Immediately remove from context state
@@ -373,9 +480,15 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         myListings,
         myRequests,
         isLoading,
+        isLoadingMoreListings,
+        isLoadingMoreRequests,
+        hasMoreListings,
+        hasMoreRequests,
         error,
         refresh: fetchFeed,
         refreshIfStale,
+        loadMoreListings,
+        loadMoreRequests,
         addListing,
         addRequest,
         deleteListing,

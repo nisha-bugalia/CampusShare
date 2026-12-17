@@ -21,7 +21,20 @@ import { useMarketplace } from '../../src/context/MarketplaceContext';
 type FeedType = 'HAVE' | 'NEED';
 
 export default function HomeScreen() {
-  const { listings, requests, isLoading, error, refresh, refreshIfStale } = useMarketplace();
+  const {
+    listings,
+    requests,
+    isLoading,
+    isLoadingMoreListings,
+    isLoadingMoreRequests,
+    hasMoreListings,
+    hasMoreRequests,
+    error,
+    refresh,
+    refreshIfStale,
+    loadMoreListings,
+    loadMoreRequests,
+  } = useMarketplace();
   const [feedType, setFeedType] = useState<FeedType>('HAVE');
   const [selectedCategory, setSelectedCategory] = useState<ListingCategory>('All');
 
@@ -174,6 +187,23 @@ export default function HomeScreen() {
             renderItem={renderListingCard}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            initialNumToRender={6}
+            maxToRenderPerBatch={4}
+            windowSize={5}
+            removeClippedSubviews={true}
+            onEndReached={() => {
+              if (hasMoreListings) void loadMoreListings();
+            }}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={
+              isLoadingMoreListings ? (
+                <ActivityIndicator
+                  size="small"
+                  color={Colors.light.primary}
+                  style={{ paddingVertical: 16 }}
+                />
+              ) : null
+            }
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <Ionicons
@@ -198,6 +228,23 @@ export default function HomeScreen() {
             renderItem={renderRequestCard}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            initialNumToRender={6}
+            maxToRenderPerBatch={4}
+            windowSize={5}
+            removeClippedSubviews={true}
+            onEndReached={() => {
+              if (hasMoreRequests) void loadMoreRequests();
+            }}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={
+              isLoadingMoreRequests ? (
+                <ActivityIndicator
+                  size="small"
+                  color={Colors.light.primary}
+                  style={{ paddingVertical: 16 }}
+                />
+              ) : null
+            }
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <Ionicons

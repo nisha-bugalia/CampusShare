@@ -17,7 +17,7 @@
         "backgroundImage": "./assets/android-adaptive-background.png"
       },
       "package": "com.nitcampus.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "googleServicesFile": "./google-services.json",
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize"
