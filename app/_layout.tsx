@@ -7,6 +7,7 @@ import { Colors } from '../src/constants/colors';
 import { MarketplaceProvider } from '../src/context/MarketplaceContext';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { useProfile } from '../src/hooks/useProfile';
+import AppUpdateModal from '../src/components/AppUpdateModal';
 import * as Notifications from 'expo-notifications';
 
 // Configure foreground notification behavior so alerts, banners, and sounds appear when the app is open
@@ -189,6 +190,7 @@ export default function RootLayout() {
         <MarketplaceProvider>
           <StatusBar style="light" />
           <RootNavigator />
+          <AppUpdateModal />
         </MarketplaceProvider>
       </AuthProvider>
     </SafeAreaProvider>
