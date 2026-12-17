@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Invoke quick-processor (cleanup-expired-chat-images)
+      - name: Invoke cleanup-expired-chat-images Edge Function
         run: |
           if [ -z "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}" ] || [ -z "${{ secrets.WEBHOOK_SECRET }}" ]; then
             echo "Skipping: EXPO_PUBLIC_SUPABASE_URL or WEBHOOK_SECRET not configured in GitHub Secrets."
@@ -20,7 +20,7 @@ jobs:
           fi
 
           STATUS=$(curl -s -o /tmp/cleanup_resp.json -w "%{http_code}" \
-            -X POST "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/functions/v1/quick-processor" \
+            -X POST "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/functions/v1/cleanup-expired-chat-images" \
             -H "Content-Type: application/json" \
             -H "x-webhook-secret: ${{ secrets.WEBHOOK_SECRET }}" \
             -d '{"retentionDays": 14, "batchLimit": 200}')
